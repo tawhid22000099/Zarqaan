@@ -1,0 +1,283 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("ADMIN")
+  lastLogin    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SettingsCredential {
+  id                    String   @id @default(cuid())
+  username              String   @unique
+  passwordHash          String
+  requireAdminPrompt    Boolean  @default(false)
+  requireSettingsPrompt Boolean  @default(true)
+  updatedAt             DateTime @updatedAt
+}
+
+model StoreSettings {
+  id                    String   @id @default("default")
+  storeName             String   @default("ZARQAAN")
+  logoUrl               String?
+  brandDescription      String?  @default("Modern, elegant, luxury fashion and premium apparel.")
+  contactPhone          String   @default("8801700000000")
+  contactEmail          String?  @default("support@zarqaan.com")
+  address               String?  @default("Dhaka, Bangladesh")
+  footerInfo            String?  @default("© 2026 ZARQAAN. All rights reserved. Crafted for excellence.")
+  defaultShippingCharge Float    @default(80.0)
+  freeShippingThreshold Float    @default(3000.0)
+  lowStockThreshold     Int      @default(5)
+  shippingPolicy        String?  @default("We deliver inside Dhaka within 2-3 business days and outside Dhaka within 3-5 business days. Delivery fees are ৳80 inside Dhaka and ৳120 outside Dhaka.")
+  returnPolicy          String?  @default("Items can be returned within 7 days of delivery in original unused condition with tags intact. Contact customer support via WhatsApp to initiate a return.")
+  privacyPolicy         String?  @default("We respect your privacy and protect your personal information. Your contact details are strictly used for order delivery and customer support.")
+  termsAndConditions    String?  @default("By placing an order on ZARQAAN, you agree to our delivery and return policies. All prices are in Bangladeshi Taka (৳ BDT).")
+  updatedAt             DateTime @updatedAt
+}
+
+model HelpCentreSettings {
+  id                  String   @id @default("default")
+  whatsappNumber      String   @default("8801700000000")
+  displayName         String   @default("ZARQAAN Customer Concierge")
+  supportInstructions String?  @default("Our customer support team is available every day from 10:00 AM to 10:00 PM (Asia/Dhaka). Please share your Order ID for instant assistance.")
+  updatedAt           DateTime @updatedAt
+}
+
+model ProductGroup {
+  id           String    @id @default(cuid())
+  name         String    @unique
+  slug         String    @unique
+  description  String?
+  coverImage   String?
+  displayOrder Int       @default(0)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  products     Product[]
+}
+
+model Product {
+  id                 String                @id @default(cuid())
+  name               String
+  slug               String                @unique
+  description        String
+  fabric             String?
+  regularPrice       Float
+  offerPrice         Float?
+  actualPurchaseCost Float                 @default(0.0)
+  availableStock     Int                   @default(0)
+  sku                String?               @unique
+  isAvailable        Boolean               @default(true)
+  isFeatured         Boolean               @default(false)
+  brand              String?               @default("ZARQAAN")
+  tags               String?
+  weight             String?
+  displayOrder       Int                   @default(0)
+  groupId            String?
+  group              ProductGroup?         @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  images             ProductImage[]
+  variants           ProductVariant[]
+  orderItems         OrderItem[]
+  reviews            CustomerReview[]
+  inventoryLogs      InventoryTransaction[]
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+}
+
+model ProductImage {
+  id           String   @id @default(cuid())
+  url          String
+  alt          String?
+  displayOrder Int      @default(0)
+  isPrimary    Boolean  @default(false)
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+}
+
+model ProductVariant {
+  id                 String                @id @default(cuid())
+  sku                String                @unique
+  color              String
+  size               String
+  imageUrl           String?
+  actualPurchaseCost Float                 @default(0.0)
+  regularPrice       Float
+  offerPrice         Float?
+  stockQuantity      Int                   @default(0)
+  isAvailable        Boolean               @default(true)
+  productId          String
+  product            Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems         OrderItem[]
+  inventoryLogs      InventoryTransaction[]
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+}
+
+model Customer {
+  id           String           @id @default(cuid())
+  phone        String           @unique
+  passwordHash String
+  fullName     String?
+  address      String?
+  altPhone     String?
+  isSuspended  Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  orders       Order[]
+  carts        Cart[]
+  reviews      CustomerReview[]
+}
+
+model Cart {
+  id         String     @id @default(cuid())
+  customerId String?
+  customer   Customer?  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  sessionId  String?    @unique
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  items      CartItem[]
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  variantId String?
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+}
+
+model Order {
+  id                   String               @id @default(cuid())
+  orderNumber          String               @unique
+  customerId           String?
+  customer             Customer?            @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName         String
+  phone                String
+  whatsappNumber       String?
+  deliveryAddress      String
+  deliveryInstructions String?
+  status               String               @default("PENDING") // PENDING, CONFIRMED, PROCESSING, READY_FOR_DISPATCH, OUT_FOR_DELIVERY, DELIVERED, REJECTED, CANCELED
+  customerFacingStatus String               @default("Order Placed") // "Your parcel is ready", "Your parcel has been ready to delivery", "Your parcel delivery successful"
+  subtotal             Float
+  shippingCharge       Float                @default(80.0)
+  discount             Float                @default(0.0)
+  totalAmount          Float
+  paymentMethod        String               @default("CASH_ON_DELIVERY")
+  paymentStatus        String               @default("UNPAID")
+  rejectionReason      String?
+  cancellationReason   String?
+  canceledAt           DateTime?
+  canceledBy           String?              // "CUSTOMER" or "ADMIN"
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  items                OrderItem[]
+  statusHistory        OrderStatusHistory[]
+  inventoryLogs        InventoryTransaction[]
+  reviews              CustomerReview[]
+}
+
+model OrderItem {
+  id                 String          @id @default(cuid())
+  orderId            String
+  order              Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId          String?
+  product            Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId          String?
+  variant            ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName        String
+  productImage       String?
+  variantInfo        String?
+  sku                String?
+  size               String?
+  color              String?
+  fabric             String?
+  unitSellingPrice   Float
+  appliedOfferPrice  Float?
+  unitPurchaseCost   Float           @default(0.0)
+  quantity           Int
+  subtotal           Float
+  totalPurchaseCost  Float           @default(0.0)
+  groupName          String?
+  groupId            String?
+}
+
+model OrderStatusHistory {
+  id                   String   @id @default(cuid())
+  orderId              String
+  order                Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status               String
+  customerFacingStatus String?
+  note                 String?
+  changedBy            String   @default("SYSTEM")
+  createdAt            DateTime @default(now())
+}
+
+model InventoryTransaction {
+  id             String          @id @default(cuid())
+  productId      String
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId      String?
+  variant        ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  orderId        String?
+  order          Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  type           String          // "INITIAL_STOCK", "RESTOCK", "ORDER_PLACED", "ORDER_CANCELED", "ORDER_REJECTED", "MANUAL_ADJUSTMENT"
+  quantityChange Int
+  previousStock  Int
+  newStock       Int
+  unitCost       Float           @default(0.0)
+  recordedBy     String          @default("SYSTEM")
+  notes          String?
+  createdAt      DateTime        @default(now())
+}
+
+model CustomerReview {
+  id                 String   @id @default(cuid())
+  productId          String
+  product            Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  customerId         String
+  customer           Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orderId            String?
+  order              Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  rating             Int      @default(5)
+  comment            String
+  mediaUrls          String?  // JSON array of image/video URLs
+  isVerifiedPurchase Boolean  @default(false)
+  isApproved         Boolean  @default(true)
+  isHidden           Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  action      String   // e.g. "CHANGE_ADMIN_CREDENTIALS", "DELETE_PRODUCT", "UPDATE_ORDER_STATUS", "ARCHIVE_REPORT", "SECURITY_SETTING_CHANGED"
+  targetType  String   // e.g. "AUTH", "ORDER", "PRODUCT", "REPORT", "SETTINGS"
+  targetId    String?
+  details     String?  // JSON or text explanation
+  performedBy String   @default("Admin")
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+}
+
+model ReportCleanupHistory {
+  id              String   @id @default(cuid())
+  reportingPeriod String
+  recordsAffected Int      @default(0)
+  actionType      String   // "ARCHIVE", "CLEANUP_GENERATED_PDF"
+  reason          String?
+  performedBy     String   @default("Admin")
+  createdAt       DateTime @default(now())
+}
