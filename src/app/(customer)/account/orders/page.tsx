@@ -71,7 +71,7 @@ export default function CustomerOrdersListPage() {
             return (
               <div
                 key={ord.id}
-                className="bg-[#111111] border border-[#292929] rounded-2xl p-5 hover:border-[#3f3f46] transition flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                className="card-3d-lift bg-[#111111] border border-[#292929] rounded-2xl p-5 hover:border-[#3f3f46] transition flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-md"
               >
                 <div className="flex items-center gap-4">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -116,7 +116,7 @@ export default function CustomerOrdersListPage() {
 
                   <Link
                     href={`/account/orders/${ord.id}`}
-                    className="px-4 py-2 bg-white text-black hover:bg-[#E4E4E7] font-semibold text-xs rounded-xl transition flex items-center gap-1 shadow-md"
+                    className="btn-3d btn-3d-shine px-4 py-2 bg-white text-black hover:bg-[#E4E4E7] font-semibold text-xs rounded-xl transition flex items-center gap-1 shadow-md"
                   >
                     <span>বিস্তারিত দেখুন</span>
                     <ChevronRight className="w-3.5 h-3.5" />

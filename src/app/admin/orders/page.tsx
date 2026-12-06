@@ -40,7 +40,7 @@ interface AdminOrderItem {
 function OrdersListContent() {
   const searchParams = useSearchParams();
 
-  const [orders, setOrders] = useState<AdminOrderItem[]>([]);
+  const [allOrders, setAllOrders] = useState<AdminOrderItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Filters
@@ -50,25 +50,59 @@ function OrdersListContent() {
   const loadOrders = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (query.trim()) params.set("search", query.trim());
-      if (statusFilter && statusFilter !== "ALL") params.set("status", statusFilter);
-
-      const res = await fetch(`/api/orders?${params.toString()}`);
+      const res = await fetch("/api/orders");
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
-        setOrders(data.orders || []);
+        setAllOrders(data.orders || []);
       }
     } catch (err) {
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, [query, statusFilter]);
+  }, []);
 
   useEffect(() => {
     loadOrders();
   }, [loadOrders]);
+
+  // Accurate counts
+  const allCount = allOrders.length;
+  const pendingCount = allOrders.filter((o) => o.status === "PENDING").length;
+  const readyCount = allOrders.filter((o) => o.status === "READY_FOR_DISPATCH").length;
+  const deliveryCount = allOrders.filter((o) => o.status === "OUT_FOR_DELIVERY").length;
+  const deliveredCount = allOrders.filter((o) => o.status === "DELIVERED").length;
+  const rejectedCount = allOrders.filter((o) => o.status === "REJECTED").length;
+  const canceledCount = allOrders.filter((o) => o.status === "CANCELED").length;
+
+  // Filter orders according to active tab and search query
+  const filteredOrders = allOrders.filter((ord) => {
+    if (statusFilter !== "ALL") {
+      if (statusFilter === "PENDING" && ord.status !== "PENDING") return false;
+      if (statusFilter === "READY_FOR_DISPATCH" && ord.status !== "READY_FOR_DISPATCH") return false;
+      if (statusFilter === "OUT_FOR_DELIVERY" && ord.status !== "OUT_FOR_DELIVERY") return false;
+      if (statusFilter === "DELIVERED" && ord.status !== "DELIVERED") return false;
+      if (statusFilter === "REJECTED" && ord.status !== "REJECTED") return false;
+      if (statusFilter === "CANCELED" && ord.status !== "CANCELED") return false;
+    }
+
+    if (query.trim()) {
+      const q = query.trim().toLowerCase();
+      const matchOrderNum = ord.orderNumber?.toLowerCase().includes(q);
+      const matchCustomer = ord.customerName?.toLowerCase().includes(q);
+      const matchPhone = ord.phone?.toLowerCase().includes(q);
+      const matchProduct = ord.items.some((i) => i.productName?.toLowerCase().includes(q));
+      if (!matchOrderNum && !matchCustomer && !matchPhone && !matchProduct) {
+        return false;
+      }
+    }
+
+    return true;
+  });
 
   return (
     <div className="space-y-8 pb-12">
@@ -89,14 +123,14 @@ function OrdersListContent() {
 
         <button
           onClick={loadOrders}
-          className="p-2.5 bg-[#111111] hover:bg-[#181818] border border-[#292929] text-[#A1A1AA] hover:text-white rounded-xl transition self-start sm:self-auto flex items-center gap-2 text-xs"
+          className="btn-3d p-2.5 bg-[#111111] hover:bg-[#181818] border border-[#292929] text-[#A1A1AA] hover:text-white rounded-xl transition self-start sm:self-auto flex items-center gap-2 text-xs"
         >
           <RefreshCw className="w-4 h-4" />
           <span>রিফ্রেশ করুন</span>
         </button>
       </div>
 
-      {/* Filter and Search Bar (Section 7) */}
+      {/* Filter and Search Bar */}
       <div className="bg-[#111111] border border-[#292929] rounded-2xl p-4 space-y-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           {/* Search Bar */}
@@ -135,56 +169,89 @@ function OrdersListContent() {
 
           <button
             onClick={() => setStatusFilter("ALL")}
-            className={`px-3 py-1 rounded-full text-[11px] transition ${
+            className={`btn-3d px-3 py-1 rounded-full text-[11px] transition ${
               statusFilter === "ALL"
-                ? "bg-white text-black font-bold"
+                ? "bg-white text-black font-bold shadow-md"
                 : "bg-[#181818] text-[#A1A1AA] hover:text-white border border-[#292929]"
             }`}
           >
-            All ({orders.length})
+            All ({allCount})
           </button>
 
           <button
             onClick={() => setStatusFilter("PENDING")}
-            className={`px-3 py-1 rounded-full text-[11px] transition ${
+            className={`btn-3d px-3 py-1 rounded-full text-[11px] transition ${
               statusFilter === "PENDING"
-                ? "bg-amber-400 text-black font-bold"
+                ? "bg-amber-400 text-black font-bold shadow-md shadow-amber-400/20"
                 : "bg-[#181818] text-amber-300 hover:text-amber-200 border border-[#292929]"
             }`}
           >
-            Pending
+            Pending ({pendingCount})
+          </button>
+
+          <button
+            onClick={() => setStatusFilter("READY_FOR_DISPATCH")}
+            className={`btn-3d px-3 py-1 rounded-full text-[11px] transition ${
+              statusFilter === "READY_FOR_DISPATCH"
+                ? "bg-blue-500 text-white font-bold shadow-md shadow-blue-500/20"
+                : "bg-[#181818] text-blue-400 hover:text-blue-300 border border-[#292929]"
+            }`}
+          >
+            Ready ({readyCount})
+          </button>
+
+          <button
+            onClick={() => setStatusFilter("OUT_FOR_DELIVERY")}
+            className={`btn-3d px-3 py-1 rounded-full text-[11px] transition ${
+              statusFilter === "OUT_FOR_DELIVERY"
+                ? "bg-purple-500 text-white font-bold shadow-md shadow-purple-500/20"
+                : "bg-[#181818] text-purple-400 hover:text-purple-300 border border-[#292929]"
+            }`}
+          >
+            On The Way ({deliveryCount})
           </button>
 
           <button
             onClick={() => setStatusFilter("DELIVERED")}
-            className={`px-3 py-1 rounded-full text-[11px] transition ${
+            className={`btn-3d px-3 py-1 rounded-full text-[11px] transition ${
               statusFilter === "DELIVERED"
-                ? "bg-emerald-500 text-black font-bold"
+                ? "bg-emerald-500 text-black font-bold shadow-md shadow-emerald-500/20"
                 : "bg-[#181818] text-emerald-400 hover:text-emerald-300 border border-[#292929]"
             }`}
           >
-            Delivered
+            Delivered ({deliveredCount})
           </button>
 
           <button
             onClick={() => setStatusFilter("REJECTED")}
-            className={`px-3 py-1 rounded-full text-[11px] transition ${
+            className={`btn-3d px-3 py-1 rounded-full text-[11px] transition ${
               statusFilter === "REJECTED"
-                ? "bg-red-500 text-white font-bold"
+                ? "bg-red-500 text-white font-bold shadow-md shadow-red-500/20"
                 : "bg-[#181818] text-red-400 hover:text-red-300 border border-[#292929]"
             }`}
           >
-            Rejected
+            Rejected ({rejectedCount})
+          </button>
+
+          <button
+            onClick={() => setStatusFilter("CANCELED")}
+            className={`btn-3d px-3 py-1 rounded-full text-[11px] transition ${
+              statusFilter === "CANCELED"
+                ? "bg-zinc-400 text-black font-bold shadow-md"
+                : "bg-[#181818] text-zinc-400 hover:text-zinc-300 border border-[#292929]"
+            }`}
+          >
+            Canceled ({canceledCount})
           </button>
         </div>
       </div>
 
-      {/* Orders Grid (Section 7: মোবাইলে পাশাপাশি দুটি কার্ড, ডেস্কটপে একাধিক কার্ড) */}
+      {/* Orders Grid */}
       {loading ? (
         <div className="py-20 text-center text-[#A1A1AA]">লোড হচ্ছে...</div>
-      ) : orders.length > 0 ? (
+      ) : filteredOrders.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-          {orders.map((ord) => {
+          {filteredOrders.map((ord) => {
             const firstImg = ord.items[0]?.productImage || "/placeholder.jpg";
             const itemCount = ord.items.reduce((acc, i) => acc + i.quantity, 0);
             const isDelivered = ord.status === "DELIVERED";
@@ -194,7 +261,7 @@ function OrdersListContent() {
             return (
               <div
                 key={ord.id}
-                className="bg-[#111111] border border-[#292929] hover:border-[#3f3f46] rounded-2xl overflow-hidden transition-all duration-200 flex flex-col justify-between shadow-lg"
+                className="card-3d-lift bg-[#111111] border border-[#292929] hover:border-[#3f3f46] rounded-2xl overflow-hidden transition-all duration-200 flex flex-col justify-between shadow-lg"
               >
                 <div>
                   {/* Thumbnail & Order Number Banner */}
@@ -208,7 +275,7 @@ function OrdersListContent() {
 
                     {/* Status badge overlay */}
                     <span
-                      className={`absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold shadow-md ${
+                      className={`badge-3d absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-bold shadow-md ${
                         isDelivered
                           ? "bg-emerald-950/90 text-emerald-300 border border-emerald-700"
                           : isCanceled || isRejected
@@ -252,7 +319,7 @@ function OrdersListContent() {
                 <div className="p-3 sm:p-4 pt-0">
                   <Link
                     href={`/admin/orders/${ord.id}`}
-                    className="w-full py-2 bg-[#181818] hover:bg-white hover:text-black text-white border border-[#292929] text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
+                    className="btn-3d w-full py-2 bg-[#181818] hover:bg-white hover:text-black text-white border border-[#292929] text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>View Order</span>

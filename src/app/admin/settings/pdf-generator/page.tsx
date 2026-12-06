@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   DollarSign,
   Package,
+  Trash2,
 } from "lucide-react";
 
 interface MonthlyReportData {
@@ -135,8 +136,16 @@ export default function PdfGeneratorPage() {
           </div>
         </div>
 
-        {/* Print / Download buttons */}
-        <div className="flex items-center gap-2.5">
+        {/* Print / Download buttons & Delete Monthly Link */}
+        <div className="no-print flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/admin/settings/history"
+            className="px-4 py-2.5 bg-[#181818] hover:bg-[#202020] border border-red-900/50 hover:border-red-600 text-red-400 text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shadow"
+          >
+            <Trash2 className="w-4 h-4" />
+            <span>মাসিক রেকর্ড ডিলিট</span>
+          </Link>
+
           <button
             onClick={handlePrint}
             className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs rounded-xl transition flex items-center gap-2 shadow-lg"

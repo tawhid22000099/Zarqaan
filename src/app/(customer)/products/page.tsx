@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import ProductCard, { ProductCardProps } from "@/components/customer/ProductCard";
 import { Search, Filter, SlidersHorizontal, RefreshCw } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -78,19 +79,28 @@ function ProductsContent() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+      {/* Breadcrumb Navigation */}
+      <div className="flex items-center gap-2 text-xs text-slate-500">
+        <Link href="/" className="hover:text-blue-600 flex items-center gap-1 transition font-medium">
+          <span>হোম (Home)</span>
+        </Link>
+        <span>/</span>
+        <span className="text-slate-900 font-semibold">শপ (Shop)</span>
+      </div>
+
       {/* Page Title */}
       <div className="space-y-2">
-        <h1 className="text-2xl sm:text-4xl font-serif font-bold text-white tracking-tight">
+        <h1 className="text-2xl sm:text-4xl font-serif font-bold text-slate-900 tracking-tight text-3d-title">
           সকল প্রিমিয়াম পোশাক
         </h1>
-        <p className="text-xs sm:text-sm text-[#A1A1AA]">
+        <p className="text-xs sm:text-sm text-slate-600">
           ZARQAAN এর রাজকীয় পাঞ্জাবি, এক্সিকিউটিভ শার্ট এবং অন্যান্য ফ্যাশন সম্ভার
         </p>
       </div>
 
       {/* Top Filter Bar */}
-      <div className="bg-[#111111] border border-[#292929] rounded-2xl p-4 space-y-4">
+      <div className="glass-panel border border-slate-200/90 rounded-2xl p-4 space-y-4 shadow-sm">
         {/* Search input + Mobile Filter Toggle */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <form onSubmit={handleSearchSubmit} className="relative flex-1">
@@ -99,11 +109,11 @@ function ProductsContent() {
               placeholder="নাম, কালার, সাইজ, ফেব্রিক বা বিবরণ দিয়ে খুঁজুন..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full bg-[#181818] border border-[#292929] focus:border-emerald-500 rounded-xl py-2.5 pl-4 pr-11 text-xs sm:text-sm text-white placeholder-[#71717A] focus:outline-none transition"
+              className="w-full glass-panel border border-slate-300 focus:border-blue-500 rounded-xl py-2.5 pl-4 pr-11 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition"
             />
             <button
               type="submit"
-              className="absolute right-1 top-1/2 -translate-y-1/2 p-2 text-[#A1A1AA] hover:text-white"
+              className="absolute right-1 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-blue-600"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -114,7 +124,7 @@ function ProductsContent() {
             <select
               value={selectedSort}
               onChange={(e) => setSelectedSort(e.target.value)}
-              className="bg-[#181818] border border-[#292929] text-xs text-white rounded-xl py-2.5 px-3 focus:outline-none focus:border-emerald-500"
+              className="glass-panel border border-slate-300 text-xs text-slate-900 rounded-xl py-2.5 px-3 focus:outline-none focus:border-blue-500"
             >
               <option value="newest">সর্বশেষ নতুন (Newest)</option>
               <option value="price_asc">মূল্য: কম থেকে বেশি</option>
@@ -126,16 +136,16 @@ function ProductsContent() {
             {/* Mobile Filter Button */}
             <button
               onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-              className="sm:hidden p-2.5 bg-[#181818] border border-[#292929] rounded-xl text-white"
+              className="sm:hidden p-2.5 glass-panel border border-slate-300 rounded-xl text-slate-700"
             >
               <SlidersHorizontal className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Group Badges (Section 6.2 & 10.3) */}
-        <div className={`sm:flex flex-wrap items-center gap-2 pt-2 border-t border-[#181818] ${mobileFilterOpen ? "block" : "hidden sm:flex"}`}>
-          <span className="text-[11px] text-[#71717A] font-medium mr-1 flex items-center gap-1">
+        {/* Group Badges */}
+        <div className={`sm:flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200 ${mobileFilterOpen ? "block" : "hidden sm:flex"}`}>
+          <span className="text-[11px] text-slate-600 font-medium mr-1 flex items-center gap-1">
             <Filter className="w-3 h-3" /> গ্রুপ:
           </span>
 
@@ -143,8 +153,8 @@ function ProductsContent() {
             onClick={() => setSelectedGroup("all")}
             className={`px-3 py-1 rounded-full text-xs transition ${
               selectedGroup === "all"
-                ? "bg-white text-black font-semibold"
-                : "bg-[#181818] text-[#A1A1AA] hover:text-white border border-[#292929]"
+                ? "bg-blue-600 text-white font-bold shadow-sm"
+                : "glass-panel text-slate-700 hover:text-blue-600 border border-slate-200"
             }`}
           >
             All (সবগুলো)
@@ -156,8 +166,8 @@ function ProductsContent() {
               onClick={() => setSelectedGroup(g.slug)}
               className={`px-3 py-1 rounded-full text-xs transition ${
                 selectedGroup === g.slug
-                  ? "bg-white text-black font-semibold"
-                  : "bg-[#181818] text-[#A1A1AA] hover:text-white border border-[#292929]"
+                  ? "bg-blue-600 text-white font-bold shadow-sm"
+                  : "glass-panel text-slate-700 hover:text-blue-600 border border-slate-200"
               }`}
             >
               {g.name}
@@ -168,8 +178,8 @@ function ProductsContent() {
             onClick={() => setSelectedGroup("standalone")}
             className={`px-3 py-1 rounded-full text-xs transition ${
               selectedGroup === "standalone"
-                ? "bg-white text-black font-semibold"
-                : "bg-[#181818] text-[#A1A1AA] hover:text-white border border-[#292929]"
+                ? "bg-blue-600 text-white font-bold shadow-sm"
+                : "glass-panel text-slate-700 hover:text-blue-600 border border-slate-200"
             }`}
           >
             স্ট্যান্ডঅ্যালোন (Standalone)
@@ -179,7 +189,7 @@ function ProductsContent() {
           {(query || selectedGroup !== "all" || stockFilter !== "all") && (
             <button
               onClick={handleResetFilters}
-              className="ml-auto text-xs text-red-400 hover:text-red-300 flex items-center gap-1 py-1"
+              className="ml-auto text-xs text-rose-600 hover:text-rose-700 flex items-center gap-1 py-1 font-semibold"
             >
               <RefreshCw className="w-3 h-3" /> রিসেট
             </button>
@@ -193,14 +203,14 @@ function ProductsContent() {
           {[...Array(8)].map((_, i) => (
             <div
               key={i}
-              className="aspect-[3/4] rounded-xl bg-[#111111] border border-[#292929] animate-pulse"
+              className="aspect-[3/4] rounded-2xl bg-slate-100 border border-slate-200 animate-pulse"
             />
           ))}
         </div>
       ) : products.length > 0 ? (
         <div className="space-y-4">
-          <p className="text-xs text-[#71717A]">
-            মোট <span className="text-white font-medium">{products.length}</span> টি পোশাক পাওয়া গেছে
+          <p className="text-xs text-slate-600">
+            মোট <span className="text-slate-900 font-bold">{products.length}</span> টি পোশাক পাওয়া গেছে
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
@@ -210,19 +220,19 @@ function ProductsContent() {
           </div>
         </div>
       ) : (
-        <div className="text-center py-20 bg-[#111111] border border-[#292929] rounded-2xl p-6 space-y-4">
-          <Search className="w-12 h-12 text-[#3f3f46] mx-auto" />
+        <div className="text-center py-20 glass-panel border border-slate-200/90 rounded-3xl p-6 space-y-4 shadow-sm">
+          <Search className="w-12 h-12 text-slate-400 mx-auto" />
           <div className="space-y-1">
-            <h3 className="text-base sm:text-lg font-medium text-white">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900">
               কোনো ফলাফল খুঁজে পাওয়া যায়নি
             </h3>
-            <p className="text-xs sm:text-sm text-[#71717A] max-w-md mx-auto">
+            <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
               আপনার দেওয়া ফিল্টার বা কিওয়ার্ড অনুযায়ী কোনো পোশাক মেলেনি। অন্য শব্দ দিয়ে চেষ্টা করুন অথবা ফিল্টার রিসেট করুন।
             </p>
           </div>
           <button
             onClick={handleResetFilters}
-            className="px-5 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-[#E4E4E7] transition"
+            className="btn-glass-primary px-6 py-2.5 rounded-full text-white text-xs font-bold shadow-md"
           >
             সকল ফিল্টার মুছুন
           </button>
@@ -234,7 +244,7 @@ function ProductsContent() {
 
 export default function ProductsPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center text-white">লোড হচ্ছে...</div>}>
+    <Suspense fallback={<div className="p-12 text-center text-slate-600">লোড হচ্ছে...</div>}>
       <ProductsContent />
     </Suspense>
   );

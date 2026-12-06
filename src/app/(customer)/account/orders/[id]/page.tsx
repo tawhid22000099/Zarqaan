@@ -2,8 +2,9 @@
 
 import { useState, useEffect, use } from "react";
 import Link from "next/link";
-import { formatBDT, formatDhakaDate } from "@/lib/format";
-import { ArrowLeft, Clock, MapPin, Phone, MessageSquare, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { formatBDT, formatDhakaDate, buildWhatsAppUrl } from "@/lib/format";
+import { ArrowLeft, Clock, MapPin, Phone, MessageSquare, AlertTriangle, CheckCircle2, XCircle, Printer } from "lucide-react";
+import OrderInvoiceModal from "@/components/customer/OrderInvoiceModal";
 
 interface OrderDetail {
   id: string;
@@ -61,6 +62,7 @@ export default function SingleOrderPage({
   const [cancelReason, setCancelReason] = useState("");
   const [canceling, setCanceling] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [isInvoiceOpen, setIsInvoiceOpen] = useState(false);
 
   useEffect(() => {
     // Load Help Centre phone for WhatsApp link
@@ -154,11 +156,10 @@ export default function SingleOrderPage({
   const canCustomerCancel = !isParcelReadyOrBeyond && !isCanceled && !isRejected;
 
   // WhatsApp concierge message with order ID
-  const cleanWa = supportPhone.replace(/\D/g, "");
-  const waHelpMessage = encodeURIComponent(
+  const waUrl = buildWhatsAppUrl(
+    supportPhone,
     `আসসালামু আলাইকুম, আমি ZARQAAN এর অর্ডার নম্বর #${order.orderNumber} সম্পর্কিত সহায়তা চাই।`
   );
-  const waUrl = `https://wa.me/${cleanWa}?text=${waHelpMessage}`;
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
@@ -193,12 +194,21 @@ export default function SingleOrderPage({
           </div>
         </div>
 
-        {/* Cancellation or WhatsApp Help button */}
-        <div className="flex items-center gap-3">
+        {/* Action buttons: Invoice Download & Cancel / WhatsApp Help */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={() => setIsInvoiceOpen(true)}
+            type="button"
+            className="btn-3d px-3.5 py-2 rounded-xl bg-[#1c2436] hover:bg-[#253047] border border-[#2d3a54] text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-sm"
+          >
+            <Printer className="w-3.5 h-3.5 text-emerald-400" />
+            <span>ইনভয়েস প্রিন্ট / PDF</span>
+          </button>
+
           {canCustomerCancel ? (
             <button
               onClick={() => setShowCancelModal(true)}
-              className="px-4 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/60 border border-red-800 text-red-400 font-semibold text-xs transition flex items-center gap-1.5"
+              className="btn-3d px-4 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/60 border border-red-800 text-red-400 font-semibold text-xs transition flex items-center gap-1.5"
             >
               <XCircle className="w-4 h-4" />
               <span>অর্ডার বাতিল করুন</span>
@@ -208,10 +218,10 @@ export default function SingleOrderPage({
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2 rounded-xl bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-800 text-emerald-400 font-semibold text-xs transition flex items-center gap-1.5"
+              className="btn-3d px-4 py-2 rounded-xl bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-800 text-emerald-400 font-semibold text-xs transition flex items-center gap-1.5"
             >
               <MessageSquare className="w-4 h-4" />
-              <span>হেল্প সেন্টার / WhatsApp সাপোর্ট</span>
+              <span>WhatsApp সাপোর্ট</span>
             </a>
           )}
         </div>
@@ -402,6 +412,42 @@ export default function SingleOrderPage({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Official Printable Invoice Modal */}
+      {order && (
+        <OrderInvoiceModal
+          isOpen={isInvoiceOpen}
+          onClose={() => setIsInvoiceOpen(false)}
+          order={{
+            id: order.id,
+            orderNumber: order.orderNumber,
+            createdAt: order.createdAt,
+            customerName: order.customerName,
+            phone: order.phone,
+            whatsappNumber: order.whatsappNumber,
+            deliveryAddress: order.deliveryAddress,
+            deliveryInstructions: order.deliveryInstructions,
+            subtotal: order.subtotal,
+            shippingCharge: order.shippingCharge,
+            discount: order.discount,
+            totalAmount: order.totalAmount,
+            paymentMethod: order.paymentMethod,
+            paymentStatus: order.paymentStatus,
+            items: order.items.map((i) => ({
+              productName: i.productName,
+              productImage: i.productImage,
+              variantInfo: i.variantInfo,
+              size: i.size,
+              color: i.color,
+              sku: i.sku,
+              quantity: i.quantity,
+              unitSellingPrice: i.unitSellingPrice,
+              appliedOfferPrice: i.appliedOfferPrice,
+              subtotal: i.subtotal,
+            })),
+          }}
+        />
       )}
     </div>
   );

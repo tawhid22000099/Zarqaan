@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { signCustomerToken, COOKIE_CUSTOMER } from "@/lib/auth";
+import { signCustomerToken, COOKIE_CUSTOMER, isHttpsRequest } from "@/lib/auth";
 import { normalizePhone, isValidBDPhone } from "@/lib/format";
 
 export async function POST(req: NextRequest) {
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
 
     response.cookies.set(COOKIE_CUSTOMER, token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttpsRequest(req),
       sameSite: "lax",
       maxAge: 30 * 24 * 60 * 60, // 30 days
       path: "/",

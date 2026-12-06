@@ -2,8 +2,28 @@
 
 import { useState, useEffect, use } from "react";
 import ImageGallery from "@/components/customer/ImageGallery";
-import { formatBDT } from "@/lib/format";
-import { ShoppingBag, Zap, ShieldCheck, Truck, RefreshCw, Star, CheckCircle, MessageSquare, AlertCircle } from "lucide-react";
+import { formatBDT, getEstimatedDeliveryInfo } from "@/lib/format";
+import { copyToClipboard, getProductShareUrl } from "@/lib/clipboard";
+import {
+  ShoppingBag,
+  Zap,
+  ShieldCheck,
+  Truck,
+  RefreshCw,
+  Star,
+  CheckCircle,
+  MessageSquare,
+  AlertCircle,
+  Share2,
+  Copy,
+  Check,
+  MessageCircle,
+  Headphones,
+  Award,
+  Package,
+  Clock,
+  PhoneCall,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -32,6 +52,7 @@ interface ProductDetail {
   sku?: string | null;
   brand?: string | null;
   weight?: string | null;
+  slideshowInterval?: number | null;
   group?: { id: string; name: string; slug: string } | null;
   images: Array<{ url: string; alt?: string | null; isPrimary: boolean; displayOrder: number }>;
   variants: ProductVariant[];
@@ -67,6 +88,7 @@ export default function ProductDetailPage({
   // Action states
   const [addingToCart, setAddingToCart] = useState(false);
   const [cartSuccess, setCartSuccess] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [customer, setCustomer] = useState<{ id: string; fullName?: string } | null>(null);
 
   // Review submission state
@@ -76,7 +98,54 @@ export default function ProductDetailPage({
   const [reviewSuccess, setReviewSuccess] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
 
+  // Delivery & Trust Badges state
+  const [trustBadges, setTrustBadges] = useState<Array<{
+    id: string;
+    icon: string;
+    title: string;
+    subtitle: string;
+    enabled: boolean;
+  }>>([
+    { id: "1", icon: "Truck", title: "সারা দেশে ক্যাশ অন ডেলিভারি", subtitle: "পণ্য হাতে পেয়ে মূল্য পরিশোধ", enabled: true },
+    { id: "2", icon: "RefreshCw", title: "৭ দিনের সহজ রিটার্ন", subtitle: "কোনো জটিলতা ছাড়াই সাইজ পরিবর্তন", enabled: true },
+    { id: "3", icon: "ShieldCheck", title: "১০০% অথেনটিক ফ্যাব্রিক", subtitle: "প্রিমিয়াম প্রি-ওয়াশড কোয়ালিটি", enabled: true },
+  ]);
+  const [estimatedDelivery, setEstimatedDelivery] = useState<string>("");
+  const [storePhone, setStorePhone] = useState<string>("01700000000");
+  const [whatsappPhone, setWhatsappPhone] = useState<string>("8801700000000");
+
+  const deliveryInfo = getEstimatedDeliveryInfo();
+
   useEffect(() => {
+    // Load store delivery & trust configuration & contact info
+    fetch("/api/admin/settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.storeSettings?.contactPhone) {
+          setStorePhone(data.storeSettings.contactPhone);
+        }
+        if (data?.helpSettings?.whatsappNumber) {
+          setWhatsappPhone(data.helpSettings.whatsappNumber);
+        } else if (data?.storeSettings?.contactPhone) {
+          setWhatsappPhone(data.storeSettings.contactPhone);
+        }
+        if (data?.storeSettings?.deliveryConfig) {
+          try {
+            const cfg = JSON.parse(data.storeSettings.deliveryConfig);
+            if (Array.isArray(cfg.badges) && cfg.badges.length > 0) {
+              const active = cfg.badges.filter((b: { enabled: boolean }) => b.enabled);
+              if (active.length > 0) setTrustBadges(active);
+            }
+            if (cfg.estimatedDelivery) {
+              setEstimatedDelivery(cfg.estimatedDelivery);
+            }
+          } catch {
+            // fallback to default
+          }
+        }
+      })
+      .catch(() => {});
+
     // Load customer session
     fetch("/api/auth/customer/me")
       .then((res) => (res.ok ? res.json() : null))
@@ -191,6 +260,14 @@ export default function ProductDetailPage({
   const handleOrderNow = () => {
     if (!isAvailable) return;
 
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent("zarqaan-navigate", {
+          detail: { label: "চেকআউট পেজে নিয়ে যাওয়া হচ্ছে..." },
+        })
+      );
+    }
+
     const directItem = {
       productId: product.id,
       variantId: activeVariant?.id || null,
@@ -214,6 +291,41 @@ export default function ProductDetailPage({
       router.push(`/login?redirect=${encodeURIComponent("/checkout?mode=direct")}`);
     } else {
       router.push("/checkout?mode=direct");
+    }
+  };
+
+  // Product share URL & handlers
+  const shareUrl = product ? getProductShareUrl(product.slug) : "";
+
+  const handleShareProduct = async () => {
+    if (!product) return;
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: product.name,
+          text: `${product.name} - ${formatBDT(effectivePrice)} | Zarqaan Luxury Collection`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // Fallback to clipboard
+      }
+    }
+
+    const ok = await copyToClipboard(shareUrl);
+    if (ok) {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    }
+  };
+
+  const handleCopyLinkOnly = async () => {
+    if (!product) return;
+    const ok = await copyToClipboard(shareUrl);
+    if (ok) {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
     }
   };
 
@@ -274,56 +386,80 @@ export default function ProductDetailPage({
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
       {/* Product Top Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
-        {/* Left: Gallery */}
+        {/* Left: Gallery with configurable auto photo slideshow */}
         <div>
-          <ImageGallery images={galleryImages} productName={product.name} />
+          <ImageGallery
+            images={galleryImages}
+            productName={product.name}
+            slideshowInterval={product.slideshowInterval}
+          />
         </div>
 
         {/* Right: Info, Variant Selector, Pricing, Buy actions */}
         <div className="space-y-6">
-          {/* Group and SKU Header */}
-          <div className="flex items-center justify-between text-xs text-[#71717A]">
+          {/* Group, SKU Header, and Quick Share */}
+          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
             {product.group ? (
               <Link
                 href={`/groups/${product.group.slug}`}
-                className="text-emerald-400 hover:underline uppercase tracking-wider font-semibold"
+                className="text-blue-600 dark:text-blue-400 hover:underline uppercase tracking-wider font-semibold"
               >
                 {product.group.name}
               </Link>
             ) : (
               <span className="uppercase tracking-wider">স্পেশাল কালেকশন</span>
             )}
-            <span className="font-mono">SKU: {currentSku}</span>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <span className="font-mono">SKU: {currentSku}</span>
+              <button
+                type="button"
+                onClick={handleShareProduct}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-panel text-slate-700 dark:text-slate-200 text-xs font-medium transition hover:border-blue-500/40"
+                title="পণ্যটি শেয়ার করুন"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                    <span className="text-blue-600 dark:text-blue-400 font-bold">কপি হয়েছে!</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                    <span>শেয়ার</span>
+                  </>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* Product Title */}
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-white tracking-tight leading-snug">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-slate-900 dark:text-white tracking-tight leading-snug text-3d-title">
             {product.name}
           </h1>
 
           {/* Rating Summary */}
           {product.reviewCount > 0 && (
             <div className="flex items-center gap-2 text-xs">
-              <div className="flex items-center gap-1 text-amber-400">
-                <Star className="w-4 h-4 fill-amber-400" />
-                <span className="font-bold">{product.avgRating}</span>
+              <div className="flex items-center gap-1 text-amber-500">
+                <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                <span className="font-bold text-slate-900 dark:text-white">{product.avgRating}</span>
               </div>
-              <span className="text-[#71717A]">({product.reviewCount} টি কাস্টমার রিভিউ)</span>
+              <span className="text-slate-500 dark:text-slate-400">({product.reviewCount} টি কাস্টমার রিভিউ)</span>
             </div>
           )}
 
-          {/* Price Block */}
-          <div className="bg-[#111111] border border-[#292929] p-4 rounded-xl flex items-baseline gap-3">
-            <span className="text-2xl sm:text-3xl font-extrabold text-white">
+          {/* Price Block (Matching Mockup Panel 8) */}
+          <div className="glass-panel p-4 rounded-2xl flex items-baseline gap-3 border border-slate-200/90 dark:border-white/10 shadow-sm">
+            <span className="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400">
               {formatBDT(effectivePrice)}
             </span>
             {hasOffer && (
-              <span className="text-sm text-[#71717A] line-through font-medium">
+              <span className="text-sm text-slate-400 line-through font-medium">
                 {formatBDT(currentRegularPrice)}
               </span>
             )}
             {hasOffer && (
-              <span className="ml-auto text-xs font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2.5 py-1 rounded-full">
+              <span className="ml-auto text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 px-3 py-1 rounded-full">
                 {Math.round(((currentRegularPrice - effectivePrice!) / currentRegularPrice) * 100)}% ছাড়
               </span>
             )}
@@ -331,9 +467,9 @@ export default function ProductDetailPage({
 
           {/* Fabric & Specs */}
           {product.fabric && (
-            <div className="text-xs text-[#A1A1AA] flex items-center gap-2">
-              <span className="text-[#71717A]">ফেব্রিক / উপাদান:</span>
-              <span className="text-white font-medium">{product.fabric}</span>
+            <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+              <span className="font-medium">ফেব্রিক / উপাদান:</span>
+              <span className="text-slate-900 dark:text-white font-semibold">{product.fabric}</span>
             </div>
           )}
 
@@ -341,8 +477,8 @@ export default function ProductDetailPage({
           {uniqueColors.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#A1A1AA] font-medium">রং নির্বাচন করুন:</span>
-                <span className="text-white font-semibold">{selectedColor}</span>
+                <span className="text-slate-600 dark:text-slate-400 font-medium">রং নির্বাচন করুন:</span>
+                <span className="text-slate-900 dark:text-white font-semibold">{selectedColor}</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {uniqueColors.map((color) => {
@@ -350,11 +486,12 @@ export default function ProductDetailPage({
                   return (
                     <button
                       key={color}
+                      type="button"
                       onClick={() => setSelectedColor(color)}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition ${
+                      className={`btn-3d px-4 py-2 rounded-xl text-xs font-medium border transition ${
                         isSelected
-                          ? "bg-white text-black border-white shadow-md font-bold"
-                          : "bg-[#111111] text-[#A1A1AA] border-[#292929] hover:border-[#3f3f46] hover:text-white"
+                          ? "bg-blue-600 text-white border-blue-600 shadow-md font-bold"
+                          : "glass-panel text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-white/10 hover:border-blue-500/40"
                       }`}
                     >
                       {color}
@@ -369,13 +506,12 @@ export default function ProductDetailPage({
           {uniqueSizes.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#A1A1AA] font-medium">সাইজ নির্বাচন করুন:</span>
-                <span className="text-white font-semibold">{selectedSize}</span>
+                <span className="text-slate-600 dark:text-slate-400 font-medium">সাইজ নির্বাচন করুন:</span>
+                <span className="text-slate-900 dark:text-white font-semibold">{selectedSize}</span>
               </div>
               <div className="flex flex-wrap gap-2">
                 {uniqueSizes.map((size) => {
                   const isSelected = size === selectedSize;
-                  // check if this size is in stock for currently selected color
                   const variantForSize = product.variants.find(
                     (v) => v.color === selectedColor && v.size === size
                   );
@@ -384,13 +520,14 @@ export default function ProductDetailPage({
                   return (
                     <button
                       key={size}
+                      type="button"
                       onClick={() => setSelectedSize(size)}
-                      className={`min-w-12 px-3 py-2 rounded-lg text-xs font-medium border transition ${
+                      className={`btn-3d min-w-12 px-4 py-2 rounded-xl text-xs font-medium border transition ${
                         isSelected
-                          ? "bg-emerald-500 text-black border-emerald-500 font-bold"
+                          ? "bg-blue-600 text-white border-blue-600 font-bold shadow-md shadow-blue-600/30"
                           : isSizeInStock
-                          ? "bg-[#111111] text-[#A1A1AA] border-[#292929] hover:border-[#3f3f46] hover:text-white"
-                          : "bg-[#181818] text-[#52525B] border-[#202020] line-through cursor-not-allowed"
+                          ? "glass-panel text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-white/10 hover:border-blue-500/40"
+                          : "bg-slate-100 dark:bg-white/5 text-slate-400 dark:text-slate-600 border-slate-200/50 dark:border-white/5 line-through cursor-not-allowed opacity-50"
                       }`}
                     >
                       {size}
@@ -404,22 +541,24 @@ export default function ProductDetailPage({
           {/* Quantity Selector & Stock Indicator */}
           <div className="flex items-center justify-between pt-2">
             <div className="flex items-center gap-3">
-              <span className="text-xs text-[#A1A1AA] font-medium">পরিমাণ:</span>
-              <div className="flex items-center bg-[#111111] border border-[#292929] rounded-lg">
+              <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">পরিমাণ:</span>
+              <div className="flex items-center glass-panel border border-slate-200/90 dark:border-white/10 rounded-full px-1 shadow-sm">
                 <button
+                  type="button"
                   onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
                   disabled={quantity <= 1}
-                  className="px-3 py-1.5 text-white hover:bg-[#181818] rounded-l-lg transition disabled:opacity-40"
+                  className="w-8 h-8 flex items-center justify-center text-slate-700 dark:text-white hover:text-blue-600 transition disabled:opacity-30"
                 >
                   -
                 </button>
-                <span className="w-10 text-center text-xs font-bold text-white font-mono">
+                <span className="w-8 text-center text-xs font-bold text-slate-900 dark:text-white font-mono">
                   {quantity}
                 </span>
                 <button
+                  type="button"
                   onClick={() => setQuantity((prev) => Math.min(currentStock, prev + 1))}
                   disabled={quantity >= currentStock}
-                  className="px-3 py-1.5 text-white hover:bg-[#181818] rounded-r-lg transition disabled:opacity-40"
+                  className="w-8 h-8 flex items-center justify-center text-slate-700 dark:text-white hover:text-blue-600 transition disabled:opacity-30"
                 >
                   +
                 </button>
@@ -429,23 +568,23 @@ export default function ProductDetailPage({
             {/* Stock status indicator */}
             <div>
               {isAvailable ? (
-                <span className="inline-flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
+                <span className="inline-flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   স্টকে আছে ({currentStock} টি অবশিষ্ট)
                 </span>
               ) : (
-                <span className="text-xs text-red-400 font-semibold bg-red-950/40 border border-red-800/40 px-2 py-0.5 rounded">
+                <span className="text-xs text-rose-600 dark:text-rose-400 font-semibold bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/40 px-2.5 py-0.5 rounded-full">
                   বর্তমানে স্টক আউট
                 </span>
               )}
             </div>
           </div>
 
-          {/* Action Buttons: Add to Cart & Order Now */}
+          {/* Action Buttons: Add to Cart & Order Now (Matching Mockup Panel 8) */}
           <div className="space-y-3 pt-2">
             {cartSuccess && (
-              <div className="p-3 bg-emerald-950/60 border border-emerald-800 text-emerald-300 rounded-xl text-xs flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-2xl text-xs flex items-center gap-2 shadow-sm">
+                <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
                 <span>পণ্যটি সফলভাবে শপিং ব্যাগে যুক্ত হয়েছে!</span>
                 <Link href="/cart" className="ml-auto underline font-bold">
                   ব্যাগ দেখুন
@@ -453,51 +592,205 @@ export default function ProductDetailPage({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Order Now (Direct Checkout) */}
-              <button
-                onClick={handleOrderNow}
-                disabled={!isAvailable}
-                className="w-full py-3.5 px-4 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-lg disabled:bg-[#292929] disabled:text-[#71717A] disabled:cursor-not-allowed"
-              >
-                <Zap className="w-4 h-4 fill-black" />
-                <span>অর্ডার করুন (Order Now)</span>
-              </button>
-
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {/* Add to Cart */}
               <button
+                type="button"
                 onClick={handleAddToCart}
                 disabled={!isAvailable || addingToCart}
-                className="w-full py-3.5 px-4 bg-white hover:bg-[#E4E4E7] text-black font-semibold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2 disabled:bg-[#292929] disabled:text-[#71717A] disabled:cursor-not-allowed"
+                className="btn-glass-primary btn-3d-shine w-full py-4 px-6 text-white font-bold text-xs sm:text-sm rounded-full transition flex items-center justify-center gap-2 shadow-xl shadow-blue-600/35 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>{addingToCart ? "যুক্ত হচ্ছে..." : "ব্যাগে যোগ করুন"}</span>
+                <span>{addingToCart ? "যুক্ত হচ্ছে..." : "Add to Cart"}</span>
+              </button>
+
+              {/* Order Now (Direct Checkout) */}
+              <button
+                type="button"
+                onClick={handleOrderNow}
+                disabled={!isAvailable}
+                className="btn-glass-secondary w-full py-4 px-6 text-slate-800 dark:text-white font-bold text-xs sm:text-sm rounded-full transition flex items-center justify-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Zap className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                <span>Buy Now (অর্ডার করুন)</span>
+              </button>
+            </div>
+
+            {/* Rokomari Style Estimated Delivery Box (তারিখ ও বার সহ ডেলিভারি সময়) */}
+            <div className="p-3.5 rounded-2xl glass-panel border border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/20 flex items-start gap-3 shadow-sm">
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                <Truck className="w-4 h-4" />
+              </div>
+              <div className="space-y-1 text-xs">
+                <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
+                  <span>আনুমানিক ডেলিভারি সময়:</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-extrabold bg-emerald-100 dark:bg-emerald-900/50 px-2 py-0.5 rounded-md">
+                    {deliveryInfo.dhakaDate}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                  ঢাকার ভিতরে ২-৩ কার্যদিবস ({deliveryInfo.dhakaDate}) এবং ঢাকার বাইরে ৩-৫ কার্যদিবসের মধ্যে ({deliveryInfo.outsideDhakaDate}) নিশ্চিত হোম ডেলিভারি।
+                </p>
+              </div>
+            </div>
+
+            {/* Call for Order & WhatsApp Support (অটোমেটিক কল প্যাড ও সরাসরি হোয়াটসঅ্যাপ) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <a
+                href={`tel:${storePhone}`}
+                className="btn-3d flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white dark:bg-white/10 dark:hover:bg-white/15 border border-slate-700/80 dark:border-white/15 text-xs font-bold transition shadow-md"
+                title="সরাসরি ফোন করুন"
+              >
+                <PhoneCall className="w-4 h-4 text-emerald-400 animate-pulse" />
+                <span>কল দিয়ে অর্ডার দিন: {storePhone}</span>
+              </a>
+
+              <a
+                href={`https://wa.me/${whatsappPhone}?text=${encodeURIComponent(
+                  `হ্যালো Zarqaan! আমি "${product.name}" অর্ডার করতে চাই। SKU: ${currentSku}, মূল্য: ${formatBDT(effectivePrice)}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-3d flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white border border-[#25D366] text-xs font-bold transition shadow-md shadow-[#25D366]/20"
+                title="হোয়াটসঅ্যাপে সরাসরি যোগাযোগ ও অর্ডার"
+              >
+                <MessageCircle className="w-4 h-4 fill-white" />
+                <span>WhatsApp সাপোর্ট ও অর্ডার</span>
+              </a>
+            </div>
+          </div>
+
+          {/* Product Share Section (Section: Easy Product Sharing) */}
+          <div className="glass-panel border border-slate-200/90 dark:border-white/10 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-blue-500/10 dark:bg-blue-500/20 border border-blue-500/20 flex items-center justify-center">
+                  <Share2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div>
+                  <h4 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">পণ্যটি বন্ধুদের সাথে শেয়ার করুন</h4>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">লিংকটি শেয়ার করলে সরাসরি এই প্রোডাক্টটি প্রদর্শিত হবে</p>
+                </div>
+              </div>
+              {copiedLink && (
+                <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1 bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-800 px-3 py-1 rounded-full animate-in fade-in duration-200">
+                  <Check className="w-3 h-3" /> লিংক কপি হয়েছে!
+                </span>
+              )}
+            </div>
+
+            {/* Sharing Options */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              {/* WhatsApp Direct Share */}
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                  `*${product.name}*\nমূল্য: ${formatBDT(effectivePrice)}\nসরাসরি অর্ডার করতে নিচের লিংকে ক্লিক করুন:\n${shareUrl}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-3d flex items-center justify-center gap-2 py-2.5 px-3 bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#128C7E] dark:text-[#25D366] rounded-xl text-xs font-semibold transition"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>WhatsApp এ পাঠান</span>
+              </a>
+
+              {/* Facebook Share */}
+              <a
+                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-3d flex items-center justify-center gap-2 py-2.5 px-3 bg-blue-600/10 hover:bg-blue-600/20 border border-blue-500/30 text-blue-600 dark:text-blue-400 rounded-xl text-xs font-semibold transition"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>Facebook এ শেয়ার</span>
+              </a>
+
+              {/* Copy Direct Link Button */}
+              <button
+                type="button"
+                onClick={handleShareProduct}
+                className="btn-3d flex items-center justify-center gap-2 py-2.5 px-3 glass-panel border border-slate-200/90 dark:border-white/10 hover:border-blue-500/40 text-slate-800 dark:text-white rounded-xl text-xs font-semibold transition"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <span className="text-blue-600 dark:text-blue-400">কপি হয়েছে!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <span>লিংক কপি করুন</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Direct URL Bar */}
+            <div className="flex items-center gap-2 bg-slate-50 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 rounded-xl px-3 py-1.5 mt-2">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate font-mono select-all flex-1">
+                {shareUrl}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyLinkOnly}
+                className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 px-3 py-1 rounded-lg transition flex-shrink-0"
+              >
+                {copiedLink ? "কপি সম্পন্ন ✓" : "কপি"}
               </button>
             </div>
           </div>
 
-          {/* Delivery & Assurance Details */}
-          <div className="border-t border-[#181818] pt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-[#A1A1AA]">
-            <div className="flex items-center gap-2">
-              <Truck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-              <span>সারা দেশে ক্যাশ অন ডেলিভারি</span>
+          {/* Delivery & Assurance Details (Dynamic from Store Settings) */}
+          {trustBadges.length > 0 && (
+            <div className="border-t border-slate-200/80 dark:border-white/10 pt-6 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-slate-600 dark:text-slate-400">
+                {trustBadges.map((badge) => {
+                  const renderIcon = () => {
+                    switch (badge.icon) {
+                      case "Truck": return <Truck className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
+                      case "ShieldCheck": return <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
+                      case "RefreshCw": return <RefreshCw className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
+                      case "Headphones": return <Headphones className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
+                      case "Zap": return <Zap className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
+                      case "Award": return <Award className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
+                      case "Package": return <Package className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
+                      case "Clock": return <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
+                      default: return <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0" />;
+                    }
+                  };
+
+                  return (
+                    <div
+                      key={badge.id}
+                      className="flex items-start gap-2.5 p-3 rounded-2xl glass-panel border border-slate-200/90 dark:border-white/10 shadow-sm"
+                    >
+                      <div className="mt-0.5">{renderIcon()}</div>
+                      <div className="min-w-0">
+                        <span className="font-bold text-slate-900 dark:text-white block text-xs">{badge.title}</span>
+                        {badge.subtitle && (
+                          <span className="text-[10px] text-slate-500 dark:text-slate-400 block truncate">{badge.subtitle}</span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {estimatedDelivery && (
+                <div className="flex items-center gap-2 text-[11px] text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/40 px-3.5 py-2 rounded-xl">
+                  <Clock className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>আনুমানিক ডেলিভারি সময়সীমা: <strong>{estimatedDelivery}</strong></span>
+                </div>
+              )}
             </div>
-            <div className="flex items-center gap-2">
-              <RefreshCw className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-              <span>৭ দিনের সহজ রিটার্ন</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-              <span>১০০% অথেনটিক ফ্যাব্রিক</span>
-            </div>
-          </div>
+          )}
 
           {/* Product Description */}
-          <div className="border-t border-[#181818] pt-6 space-y-3">
-            <h3 className="text-sm font-semibold text-white uppercase tracking-wider">
+          <div className="border-t border-slate-200/80 dark:border-white/10 pt-6 space-y-3">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
               পোশাকের বিবরণ ও বৈশিষ্ট্য
             </h3>
-            <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed whitespace-pre-line font-sans">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line font-sans">
               {product.description}
             </p>
           </div>
@@ -505,13 +798,13 @@ export default function ProductDetailPage({
       </div>
 
       {/* Customer Reviews Section (Section 11.1) */}
-      <section className="border-t border-[#292929] pt-12 space-y-8">
+      <section className="border-t border-slate-200/80 dark:border-white/10 pt-12 space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl sm:text-2xl font-serif font-bold text-white">
+            <h2 className="text-xl sm:text-2xl font-serif font-bold text-slate-900 dark:text-white text-3d-title">
               গ্রাহক রিভিউ ({product.reviews.length})
             </h2>
-            <p className="text-xs text-[#A1A1AA]">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               প্রকৃত ক্রেতাদের বাস্তব মূল্যায়ন ও পর্যালোচনা
             </p>
           </div>
@@ -519,7 +812,7 @@ export default function ProductDetailPage({
           {!customer && (
             <Link
               href={`/login?redirect=/products/${slug}`}
-              className="text-xs text-emerald-400 hover:underline inline-flex items-center gap-1"
+              className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
             >
               রিভিউ দিতে অ্যাকাউন্টে লগইন করুন →
             </Link>
@@ -530,28 +823,28 @@ export default function ProductDetailPage({
         {customer && (
           <form
             onSubmit={handleReviewSubmit}
-            className="bg-[#111111] border border-[#292929] p-5 sm:p-6 rounded-2xl space-y-4 max-w-2xl"
+            className="glass-panel border border-slate-200/90 dark:border-white/10 p-5 sm:p-6 rounded-2xl space-y-4 max-w-2xl shadow-sm"
           >
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-emerald-400" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <MessageSquare className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               আপনার রিভিউ লিখুন
             </h3>
 
             {reviewSuccess && (
-              <div className="p-3 bg-emerald-950/60 border border-emerald-800 text-emerald-300 rounded-lg text-xs">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 rounded-xl text-xs">
                 আপনার রিভিউটি সফলভাবে সংরক্ষিত হয়েছে। ধন্যবাদ!
               </div>
             )}
 
             {reviewError && (
-              <div className="p-3 bg-red-950/60 border border-red-800 text-red-300 rounded-lg text-xs">
+              <div className="p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 rounded-xl text-xs">
                 {reviewError}
               </div>
             )}
 
             {/* Star selector */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-[#A1A1AA]">রেটিং দিন:</span>
+              <span className="text-xs text-slate-600 dark:text-slate-400">রেটিং দিন:</span>
               <div className="flex items-center gap-1">
                 {[1, 2, 3, 4, 5].map((s) => (
                   <button
@@ -564,7 +857,7 @@ export default function ProductDetailPage({
                       className={`w-5 h-5 ${
                         s <= reviewRating
                           ? "text-amber-400 fill-amber-400"
-                          : "text-[#3f3f46]"
+                          : "text-slate-300 dark:text-white/20"
                       }`}
                     />
                   </button>
@@ -577,14 +870,14 @@ export default function ProductDetailPage({
               placeholder="ফেব্রিকের মান, ফিটিং এবং ডেলিভারি অভিজ্ঞতা কেমন লেগেছে..."
               value={reviewComment}
               onChange={(e) => setReviewComment(e.target.value)}
-              className="w-full bg-[#181818] border border-[#292929] rounded-xl p-3 text-xs text-white placeholder-[#71717A] focus:outline-none focus:border-emerald-500"
+              className="w-full glass-panel border border-slate-200/90 dark:border-white/10 rounded-xl p-3 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 shadow-inner"
               required
             />
 
             <button
               type="submit"
               disabled={submittingReview}
-              className="px-5 py-2.5 bg-white text-black font-semibold text-xs rounded-xl hover:bg-[#E4E4E7] transition disabled:opacity-50"
+              className="btn-glass-primary btn-3d-shine px-6 py-2.5 text-white font-bold text-xs rounded-full shadow-lg shadow-blue-600/30 transition disabled:opacity-50"
             >
               {submittingReview ? "জমা হচ্ছে..." : "রিভিউ সাবমিট করুন"}
             </button>
@@ -597,7 +890,7 @@ export default function ProductDetailPage({
             product.reviews.map((rev) => (
               <div
                 key={rev.id}
-                className="bg-[#111111] border border-[#292929] p-4 rounded-xl space-y-2.5"
+                className="glass-card-3d p-4 rounded-2xl space-y-2.5 border border-slate-200/90 dark:border-white/10"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1">
@@ -607,31 +900,31 @@ export default function ProductDetailPage({
                         className={`w-3.5 h-3.5 ${
                           i < rev.rating
                             ? "text-amber-400 fill-amber-400"
-                            : "text-[#292929]"
+                            : "text-slate-300 dark:text-white/20"
                         }`}
                       />
                     ))}
                   </div>
 
                   {rev.isVerifiedPurchase && (
-                    <span className="text-[10px] text-emerald-400 bg-emerald-950/40 border border-emerald-800/40 px-2 py-0.5 rounded-full flex items-center gap-1 font-medium">
-                      <ShieldCheck className="w-3 h-3" /> ভেরিফায়েড ক্রেতা
+                    <span className="text-[10px] text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 px-2.5 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+                      <ShieldCheck className="w-3 h-3 text-blue-600 dark:text-blue-400" /> ভেরিফায়েড ক্রেতা
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-[#E4E4E7] leading-relaxed">
+                <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
                   &quot;{rev.comment}&quot;
                 </p>
 
-                <div className="text-[10px] text-[#71717A] pt-1">
-                  <span>{rev.customerName}</span> •{" "}
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 pt-1">
+                  <span className="font-medium text-slate-700 dark:text-slate-300">{rev.customerName}</span> •{" "}
                   <span>{new Date(rev.createdAt).toLocaleDateString("en-GB")}</span>
                 </div>
               </div>
             ))
           ) : (
-            <div className="md:col-span-2 text-center py-10 bg-[#111111] rounded-xl border border-[#292929] text-xs text-[#71717A]">
+            <div className="md:col-span-2 text-center py-10 glass-panel rounded-2xl border border-slate-200/90 dark:border-white/10 text-xs text-slate-500 dark:text-slate-400">
               এই পোশাকে এখনো কোনো রিভিউ দেওয়া হয়নি। প্রথম রিভিউটি লিখুন আপনি!
             </div>
           )}

@@ -12,7 +12,7 @@ import {
   Clock,
   ShieldCheck,
 } from "lucide-react";
-import { normalizePhone, isValidBDPhone } from "@/lib/format";
+import { formatWhatsAppNumber, buildWhatsAppUrl, isValidBDPhone } from "@/lib/format";
 
 export default function HelpCentreSettingsPage() {
   const [whatsappNumber, setWhatsappNumber] = useState("8801700000000");
@@ -42,9 +42,9 @@ export default function HelpCentreSettingsPage() {
     setErrorMessage(null);
     setSuccessMessage(null);
 
-    const cleanNum = whatsappNumber.replace(/\D/g, "");
-    if (!cleanNum || cleanNum.length < 10) {
-      setErrorMessage("একটি সঠিক ফোন নম্বর প্রদান করুন (যেমনঃ 8801712345678 বা 01712345678)");
+    const formattedNum = formatWhatsAppNumber(whatsappNumber);
+    if (!formattedNum || formattedNum.length < 11) {
+      setErrorMessage("একটি সঠিক ফোন নম্বর প্রদান করুন (যেমনঃ 01712345678 বা 8801712345678)");
       return;
     }
 
@@ -54,7 +54,7 @@ export default function HelpCentreSettingsPage() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          whatsappNumber: cleanNum,
+          whatsappNumber: formattedNum,
           displayName: displayName.trim() || "ZARQAAN Customer Concierge",
           supportInstructions: supportInstructions.trim() || null,
         }),
@@ -65,6 +65,7 @@ export default function HelpCentreSettingsPage() {
         throw new Error(data.error || "Failed to update support settings");
       }
 
+      setWhatsappNumber(formattedNum);
       setSuccessMessage("হেল্প সেন্টার সেটিংস সফলভাবে সংরক্ষিত হয়েছে! ওয়েবসাইটের সকল WhatsApp লিংক স্বয়ংক্রিয়ভাবে আপডেট করা হয়েছে।");
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err: unknown) {
@@ -75,8 +76,8 @@ export default function HelpCentreSettingsPage() {
     }
   };
 
-  const previewCleanNumber = whatsappNumber.replace(/\D/g, "");
-  const previewWaLink = `https://wa.me/${previewCleanNumber}`;
+  const previewCleanNumber = formatWhatsAppNumber(whatsappNumber);
+  const previewWaLink = buildWhatsAppUrl(previewCleanNumber);
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-16">

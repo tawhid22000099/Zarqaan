@@ -4,6 +4,9 @@ import { getAdminSession, getCustomerSession } from "@/lib/auth";
 import { normalizePhone, isValidBDPhone } from "@/lib/format";
 import { Prisma } from "@prisma/client";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET(req: NextRequest) {
   try {
     const admin = await getAdminSession(req);
@@ -48,13 +51,13 @@ export async function GET(req: NextRequest) {
     if (search.trim()) {
       const q = search.trim();
       where.OR = [
-        { orderNumber: { contains: q } },
-        { customerName: { contains: q } },
-        { phone: { contains: q } },
+        { orderNumber: { contains: q, mode: "insensitive" } },
+        { customerName: { contains: q, mode: "insensitive" } },
+        { phone: { contains: q, mode: "insensitive" } },
         {
           items: {
             some: {
-              productName: { contains: q },
+              productName: { contains: q, mode: "insensitive" },
             },
           },
         },
@@ -95,6 +98,7 @@ export async function POST(req: NextRequest) {
       whatsappNumber,
       deliveryAddress,
       deliveryInstructions,
+      deliveryZone, // "inside" | "outside"
       items, // array of { productId, variantId, quantity }
       cartId,
     } = body;
@@ -125,8 +129,28 @@ export async function POST(req: NextRequest) {
     const storeSettings = await prisma.storeSettings.findUnique({
       where: { id: "default" },
     });
-    const defaultShipping = storeSettings?.defaultShippingCharge || 80;
-    const freeShippingThreshold = storeSettings?.freeShippingThreshold || 3000;
+    let insideDhaka =
+      storeSettings?.defaultShippingCharge !== undefined && storeSettings?.defaultShippingCharge !== null
+        ? storeSettings.defaultShippingCharge
+        : 80;
+    let outsideDhaka = 120;
+    let freeShippingThreshold =
+      storeSettings?.freeShippingThreshold !== undefined && storeSettings?.freeShippingThreshold !== null
+        ? storeSettings.freeShippingThreshold
+        : 3000;
+
+    if (storeSettings?.deliveryConfig) {
+      try {
+        const dCfg = JSON.parse(storeSettings.deliveryConfig);
+        if (dCfg.insideDhakaFee !== undefined) insideDhaka = Number(dCfg.insideDhakaFee);
+        if (dCfg.outsideDhakaFee !== undefined) outsideDhaka = Number(dCfg.outsideDhakaFee);
+        if (dCfg.freeShippingThreshold !== undefined) freeShippingThreshold = Number(dCfg.freeShippingThreshold);
+      } catch {
+        // ignore
+      }
+    }
+
+    const applicableShippingFee = deliveryZone === "outside" ? outsideDhaka : insideDhaka;
 
     // Process order in an atomic transaction
     const newOrder = await prisma.$transaction(async (tx) => {
@@ -263,7 +287,7 @@ export async function POST(req: NextRequest) {
       }
 
       // Calculate shipping
-      const shippingCharge = subtotal >= freeShippingThreshold ? 0 : defaultShipping;
+      const shippingCharge = subtotal >= freeShippingThreshold ? 0 : applicableShippingFee;
       const totalAmount = subtotal + shippingCharge;
 
       // Generate unique order number (e.g. ZQ-ORD-20261017-0042)

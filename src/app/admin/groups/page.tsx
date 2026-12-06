@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Plus, Edit2, Trash2, Layers, AlertCircle, ArrowLeft, ArrowUpRight, CheckCircle2, Image as ImageIcon } from "lucide-react";
+import { Plus, Edit2, Trash2, Layers, AlertCircle, ArrowLeft, ArrowUpRight, CheckCircle2, Image as ImageIcon, Upload } from "lucide-react";
 
 interface ProductGroupItem {
   id: string;
@@ -28,15 +28,41 @@ export default function AdminGroupsPage() {
   const [displayOrder, setDisplayOrder] = useState(0);
   const [isActive, setIsActive] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   // Delete confirmation
   const [deletingGroup, setDeletingGroup] = useState<ProductGroupItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [seeding, setSeeding] = useState(false);
+
+  const handleSeedDefaults = async () => {
+    setSeeding(true);
+    try {
+      const res = await fetch("/api/groups", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seedDefaults: true }),
+      });
+      if (res.ok) {
+        loadGroups();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   const loadGroups = () => {
     fetch("/api/groups?all=true")
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        if (res.status === 401) {
+          window.location.href = "/admin/login";
+          return null;
+        }
+        return res.ok ? res.json() : null;
+      })
       .then((data) => {
         if (data?.groups) {
           setGroups(data.groups);
@@ -44,6 +70,44 @@ export default function AdminGroupsPage() {
       })
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
+  };
+
+  const handleCoverFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    setFormError(null);
+
+    const formData = new FormData();
+    formData.append("files", file);
+
+    try {
+      const res = await fetch("/api/uploads", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Image upload failed");
+      }
+
+      if (data.urls && data.urls[0]) {
+        setCoverImage(data.urls[0]);
+      }
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Upload error";
+      setFormError(msg);
+    } finally {
+      setUploadingImage(false);
+      e.target.value = "";
+    }
   };
 
   useEffect(() => {
@@ -153,13 +217,25 @@ export default function AdminGroupsPage() {
           </div>
         </div>
 
-        <button
-          onClick={openCreateModal}
-          className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-xl transition flex items-center gap-2 shadow-md self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>নতুন গ্রুপ তৈরি করুন</span>
-        </button>
+        <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
+          <button
+            onClick={handleSeedDefaults}
+            disabled={seeding}
+            className="px-3.5 py-2.5 bg-[#181818] hover:bg-[#222222] border border-[#292929] text-xs font-semibold text-white rounded-xl transition flex items-center gap-1.5 disabled:opacity-50"
+            title="T-Shirts, Hoodies, Caps, Backpacks ডিফল্ট গ্রুপ তৈরি করুন"
+          >
+            <Layers className="w-4 h-4 text-emerald-400" />
+            <span>{seeding ? "তৈরি হচ্ছে..." : "ডিফল্ট ফ্যাশন গ্রুপ তৈরি করুন"}</span>
+          </button>
+
+          <button
+            onClick={openCreateModal}
+            className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-xl transition flex items-center gap-2 shadow-md"
+          >
+            <Plus className="w-4 h-4" />
+            <span>নতুন গ্রুপ তৈরি করুন</span>
+          </button>
+        </div>
       </div>
 
       {/* Groups Grid */}
@@ -296,15 +372,95 @@ export default function AdminGroupsPage() {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#A1A1AA]">Group Cover Image URL</label>
-                <input
-                  type="url"
-                  placeholder="https://..."
-                  value={coverImage}
-                  onChange={(e) => setCoverImage(e.target.value)}
-                  className="w-full bg-[#181818] border border-[#292929] rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
-                />
+              {/* Group Cover Image Direct Upload Only (No URL) */}
+              <div className="space-y-2">
+                <label className="text-xs font-medium text-[#A1A1AA]">
+                  Group Cover Image (গ্রুপের কভার ছবি)
+                </label>
+
+                {!coverImage ? (
+                  <div className="border-2 border-dashed border-[#292929] hover:border-emerald-500/50 rounded-2xl p-5 text-center transition bg-[#181818]/60">
+                    <input
+                      type="file"
+                      id="groupCoverFileInput"
+                      accept="image/jpeg,image/png,image/webp,image/jpg"
+                      onChange={handleCoverFileUpload}
+                      disabled={uploadingImage}
+                      className="hidden"
+                    />
+                    <label
+                      htmlFor="groupCoverFileInput"
+                      className="cursor-pointer flex flex-col items-center justify-center space-y-2"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-[#111111] border border-[#292929] flex items-center justify-center text-emerald-400">
+                        {uploadingImage ? (
+                          <div className="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin" />
+                        ) : (
+                          <Upload className="w-5 h-5" />
+                        )}
+                      </div>
+                      <div className="space-y-0.5">
+                        <span className="text-xs font-semibold text-white block">
+                          {uploadingImage ? "ছবি আপলোড হচ্ছে..." : "ডিভাইস বা কম্পিউটার থেকে ছবি আপলোড করুন"}
+                        </span>
+                        <span className="text-[11px] text-[#71717A] block">
+                          JPG, PNG, WEBP (কভার ছবির সাইজ সর্বোচ্চ ৫ MB)
+                        </span>
+                      </div>
+                      <span className="px-3 py-1.5 bg-white text-black text-[11px] font-bold rounded-lg hover:bg-zinc-200 transition mt-1 inline-block">
+                        ছবি নির্বাচন করুন
+                      </span>
+                    </label>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div className="relative aspect-[16/9] w-full rounded-xl overflow-hidden border border-[#292929] bg-[#0A0A0A] group">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={coverImage}
+                        alt="Group Cover Preview"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute top-2 left-2 bg-emerald-950/80 border border-emerald-600 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>ছবি আপলোড সম্পন্ন</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs pt-0.5">
+                      <label className="cursor-pointer text-xs text-emerald-400 hover:text-emerald-300 font-medium flex items-center gap-1">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>অন্য ছবি আপলোড করে পরিবর্তন করুন</span>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/jpg"
+                          onChange={handleCoverFileUpload}
+                          disabled={uploadingImage}
+                          className="hidden"
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const removed = coverImage;
+                          setCoverImage("");
+                          if (removed) {
+                            fetch("/api/uploads", {
+                              method: "DELETE",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ url: removed }),
+                            }).catch(() => {});
+                          }
+                        }}
+                        className="text-xs text-red-400 hover:text-red-300 font-medium flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>ছবি মুছুন</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">

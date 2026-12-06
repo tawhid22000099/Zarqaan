@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCustomerSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET(req: NextRequest) {
   const session = await getCustomerSession(req);
   if (!session) {
@@ -16,6 +19,7 @@ export async function GET(req: NextRequest) {
       fullName: true,
       address: true,
       altPhone: true,
+      isSuspended: true,
       createdAt: true,
       orders: {
         select: {
@@ -31,7 +35,7 @@ export async function GET(req: NextRequest) {
     },
   });
 
-  if (!customer) {
+  if (!customer || customer.isSuspended) {
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
 

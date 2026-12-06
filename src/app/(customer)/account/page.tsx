@@ -101,7 +101,7 @@ export default function AccountPage() {
       {/* Header Profile Title */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#181818] pb-6">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-[#111111] border border-[#292929] flex items-center justify-center text-emerald-400 font-bold text-xl">
+          <div className="badge-3d w-14 h-14 rounded-2xl bg-[#111111] border border-[#292929] flex items-center justify-center text-emerald-400 font-bold text-xl shadow-lg">
             {profile.fullName ? profile.fullName.charAt(0).toUpperCase() : <User className="w-7 h-7" />}
           </div>
           <div>
@@ -116,7 +116,7 @@ export default function AccountPage() {
 
         <button
           onClick={handleLogout}
-          className="self-start sm:self-auto px-4 py-2 bg-[#181818] hover:bg-red-950/40 border border-[#292929] hover:border-red-800 text-xs text-[#A1A1AA] hover:text-red-400 rounded-xl transition flex items-center gap-2"
+          className="btn-3d self-start sm:self-auto px-4 py-2 bg-[#181818] hover:bg-red-950/40 border border-[#292929] hover:border-red-800 text-xs text-[#A1A1AA] hover:text-red-400 rounded-xl transition flex items-center gap-2"
         >
           <LogOut className="w-4 h-4" />
           <span>লগআউট করুন</span>
@@ -147,14 +147,14 @@ export default function AccountPage() {
               {recentOrders.map((ord) => (
                 <div
                   key={ord.id}
-                  className="bg-[#111111] border border-[#292929] p-4 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-[#3f3f46] transition"
+                  className="card-3d-lift bg-[#111111] border border-[#292929] p-4 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-[#3f3f46] transition shadow-md"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-bold text-xs text-white">
                         {ord.orderNumber}
                       </span>
-                      <span className="text-[10px] bg-[#181818] border border-[#292929] px-2 py-0.5 rounded text-[#A1A1AA]">
+                      <span className="badge-3d text-[10px] bg-[#181818] border border-[#292929] px-2 py-0.5 rounded text-[#A1A1AA]">
                         {formatDhakaDateOnly(ord.createdAt)}
                       </span>
                     </div>
@@ -169,7 +169,7 @@ export default function AccountPage() {
                     </span>
                     <Link
                       href={`/account/orders/${ord.id}`}
-                      className="px-3 py-1.5 bg-[#181818] hover:bg-[#222222] border border-[#292929] text-xs text-white rounded-lg transition"
+                      className="btn-3d px-3 py-1.5 bg-[#181818] hover:bg-[#222222] border border-[#292929] text-xs text-white rounded-lg transition"
                     >
                       বিস্তারিত
                     </Link>
@@ -251,7 +251,7 @@ export default function AccountPage() {
             <button
               type="submit"
               disabled={saving}
-              className="w-full py-2.5 bg-white text-black font-semibold text-xs rounded-xl hover:bg-[#E4E4E7] transition disabled:opacity-50"
+              className="btn-3d btn-3d-shine w-full py-2.5 bg-white text-black font-semibold text-xs rounded-xl hover:bg-[#E4E4E7] transition shadow-md disabled:opacity-50"
             >
               {saving ? "সংরক্ষণ হচ্ছে..." : "তথ্য আপডেট করুন"}
             </button>

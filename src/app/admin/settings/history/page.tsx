@@ -6,14 +6,14 @@ import { formatDhakaDate } from "@/lib/format";
 import {
   History,
   ArrowLeft,
-  ShieldAlert,
-  ShieldCheck,
   Trash2,
   AlertTriangle,
-  RefreshCw,
   Archive,
   CheckCircle2,
   Lock,
+  Calendar,
+  FileText,
+  RefreshCw,
 } from "lucide-react";
 
 interface AuditLogItem {
@@ -49,6 +49,13 @@ export default function HistoryAndDeleteReportPage() {
   const [archiveReason, setArchiveReason] = useState("");
   const [archiving, setArchiving] = useState(false);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+
+  // Monthly delete state
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [deleteMode, setDeleteMode] = useState<"ORDERS" | "ARCHIVES">("ORDERS");
+  const [deleteReason, setDeleteReason] = useState("");
+  const [deletingMonthly, setDeletingMonthly] = useState(false);
 
   const loadHistory = async () => {
     setLoading(true);
@@ -100,7 +107,7 @@ export default function HistoryAndDeleteReportPage() {
     }
   };
 
-  // Submit Archive Report with explicit confirmation per Section 9.3
+  // Submit Archive Report
   const handleArchiveReport = async (e: React.FormEvent) => {
     e.preventDefault();
     setArchiving(true);
@@ -131,6 +138,96 @@ export default function HistoryAndDeleteReportPage() {
     }
   };
 
+  // Delete individual cleanup history record
+  const handleDeleteCleanupItem = async (id: string, period: string) => {
+    if (!confirm(`আপনি কি নিশ্চিত যে '${period}' এর এই ক্লিনআপ রেকর্ডটি স্থায়ীভাবে মুছে ফেলতে চান?`)) {
+      return;
+    }
+    try {
+      const res = await fetch("/api/admin/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actionType: "DELETE_CLEANUP_ITEM", id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "মুছে ফেলা যায়নি");
+      setActionSuccess(data.message || "ক্লিনআপ রেকর্ড সফলভাবে মুছে ফেলা হয়েছে।");
+      loadHistory();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Error deleting record");
+    }
+  };
+
+  // Delete monthly records (Orders or Archives)
+  const handleDeleteMonthly = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const monthNames = [
+      "জানুয়ারি (০১)",
+      "ফেব্রুয়ারি (০২)",
+      "মার্চ (০৩)",
+      "এপ্রিল (০৪)",
+      "মে (০৫)",
+      "জুন (০৬)",
+      "জুলাই (০৭)",
+      "আগস্ট (০৮)",
+      "সেপ্টেম্বর (০৯)",
+      "অক্টোবর (১০)",
+      "নভেম্বর (১১)",
+      "ডিসেম্বর (১২)",
+    ];
+    const monthLabel = `${monthNames[selectedMonth - 1]}, ${selectedYear}`;
+
+    const promptText =
+      deleteMode === "ORDERS"
+        ? `⚠️ চূড়ান্ত সতর্কতা:\n\nআপনি কি নিশ্চিত যে ${monthLabel} মাসের সকল অর্ডার, পণ্য বিক্রি ও লাভ সংক্রান্ত হিসাব স্থায়ীভাবে মুছে ফেলতে চান?\n\nএর ফলে টেস্ট অর্ডারের সকল হিসাব রিসেট হয়ে যাবে এবং ড্যাশবোর্ড সম্পূর্ণ ক্লিন হয়ে যাবে। এই কাজ আর আনডু করা যাবে না!`
+        : `আপনি কি ${monthLabel} মাসের সংরক্ষিত রিপোর্ট ক্লিনআপ হিস্ট্রি মুছে ফেলতে চান?`;
+
+    if (!confirm(promptText)) return;
+
+    setDeletingMonthly(true);
+    try {
+      const res = await fetch("/api/admin/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          actionType: deleteMode === "ORDERS" ? "DELETE_MONTHLY_ORDERS" : "DELETE_MONTHLY_HISTORY",
+          month: selectedMonth,
+          year: selectedYear,
+          reason: deleteReason.trim() || "User requested monthly cleanup",
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "ডিলিট করতে সমস্যা হয়েছে");
+
+      setActionSuccess(data.message || `${monthLabel} এর রেকর্ড সফলভাবে ডিলিট করা হয়েছে।`);
+      setDeleteReason("");
+      loadHistory();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Error deleting monthly data");
+    } finally {
+      setDeletingMonthly(false);
+    }
+  };
+
+  // Clear Audit Logs
+  const handleClearAuditLogs = async () => {
+    if (!confirm("আপনি কি নিশ্চিত যে পূর্ববর্তী সকল অডিট লগ স্থায়ীভাবে পরিষ্কার করতে চান?")) return;
+    try {
+      const res = await fetch("/api/admin/history", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actionType: "CLEAR_AUDIT_LOGS" }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "লগ মোছা যায়নি");
+      setActionSuccess("সকল অডিট লগ সফলভাবে পরিষ্কার করা হয়েছে।");
+      loadHistory();
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Error clearing logs");
+    }
+  };
+
   return (
     <div className="space-y-8 pb-16">
       {/* Top Header */}
@@ -145,21 +242,39 @@ export default function HistoryAndDeleteReportPage() {
           <div>
             <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white tracking-tight flex items-center gap-2">
               <History className="w-6 h-6 text-emerald-400" />
-              ৯.৩ History & Delete Report (অডিট লগ ও হিস্ট্রি)
+              ৯.৩ History & Delete Report (হিস্ট্রি ও রেকর্ড ম্যানেজমেন্ট)
             </h1>
             <p className="text-xs text-[#71717A] mt-0.5">
-              প্রশাসনিক অডিট লগ, রিপোর্ট আর্কাইভ এবং নিরাপত্তা অনুমোদন নিয়ন্ত্রণ
+              নির্দিষ্ট মাসের রেকর্ড ও অর্ডার ডিলিট, ক্লিনআপ হিস্ট্রি এবং প্রশাসনিক অডিট লগ নিয়ন্ত্রণ
             </p>
           </div>
         </div>
 
-        <button
-          onClick={() => setShowArchiveModal(true)}
-          className="px-4 py-2.5 bg-[#181818] hover:bg-[#222222] border border-[#292929] text-xs font-bold text-white rounded-xl transition flex items-center gap-2 self-start sm:self-auto"
-        >
-          <Archive className="w-4 h-4 text-emerald-400" />
-          <span>রিপোর্ট ক্লিনআপ / আর্কাইভ</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <Link
+            href="/admin/settings/pdf-generator"
+            className="px-3.5 py-2 bg-[#111111] hover:bg-[#181818] border border-[#292929] text-xs font-semibold text-[#A1A1AA] hover:text-white rounded-xl transition flex items-center gap-1.5"
+          >
+            <FileText className="w-4 h-4 text-emerald-400" />
+            <span>PDF জেনারেটর</span>
+          </Link>
+
+          <button
+            onClick={() => setShowArchiveModal(true)}
+            className="px-4 py-2 bg-[#181818] hover:bg-[#222222] border border-[#292929] text-xs font-bold text-white rounded-xl transition flex items-center gap-2"
+          >
+            <Archive className="w-4 h-4 text-emerald-400" />
+            <span>রিপোর্ট আর্কাইভ</span>
+          </button>
+
+          <button
+            onClick={loadHistory}
+            className="p-2 bg-[#111111] hover:bg-[#181818] border border-[#292929] text-[#A1A1AA] hover:text-white rounded-xl transition"
+            title="রিফ্রেশ করুন"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {actionSuccess && (
@@ -168,6 +283,156 @@ export default function HistoryAndDeleteReportPage() {
           <span>{actionSuccess}</span>
         </div>
       )}
+
+      {/* SECTION: DELETE MONTHLY RECORDS & ORDERS */}
+      <div className="bg-[#111111] border border-red-900/40 rounded-2xl p-6 space-y-5 shadow-xl relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#292929] pb-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-white flex items-center gap-2">
+              <Trash2 className="w-4 h-4 text-red-400" />
+              নির্দিষ্ট মাসের রেকর্ড বা রিপোর্ট ডিলিট করুন (Delete Monthly Records)
+            </h2>
+            <p className="text-xs text-[#71717A] mt-0.5">
+              টেস্ট অর্ডার বা ভুল হিসাব রিসেট করার জন্য যেকোনো নির্দিষ্ট মাসের অর্ডার ও বিক্রয় ডাটা স্থায়ীভাবে ডিলিট করতে পারবেন
+            </p>
+          </div>
+          <span className="text-[11px] font-bold text-red-400 bg-red-950/60 border border-red-900/60 px-3 py-1 rounded-full self-start sm:self-auto">
+            নিরাপদ রিসেট সিস্টেম
+          </span>
+        </div>
+
+        <form onSubmit={handleDeleteMonthly} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Year Selector */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-[#A1A1AA]">বছর নির্বাচন করুন (Year)</label>
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
+                className="w-full bg-[#181818] border border-[#292929] rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-red-400 font-mono"
+              >
+                {[2024, 2025, 2026, 2027, 2028].map((y) => (
+                  <option key={y} value={y}>
+                    {y} সাল
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Month Selector */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-[#A1A1AA]">মাস নির্বাচন করুন (Month)</label>
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(parseInt(e.target.value, 10))}
+                className="w-full bg-[#181818] border border-[#292929] rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-red-400"
+              >
+                <option value={1}>০১ - জানুয়ারি (January)</option>
+                <option value={2}>০২ - ফেব্রুয়ারি (February)</option>
+                <option value={3}>০৩ - মার্চ (March)</option>
+                <option value={4}>০৪ - এপ্রিল (April)</option>
+                <option value={5}>০৫ - মে (May)</option>
+                <option value={6}>০৬ - জুন (June)</option>
+                <option value={7}>০৭ - জুলাই (July)</option>
+                <option value={8}>০৮ - আগস্ট (August)</option>
+                <option value={9}>০৯ - সেপ্টেম্বর (September)</option>
+                <option value={10}>১০ - অক্টোবর (October)</option>
+                <option value={11}>১১ - নভেম্বর (November)</option>
+                <option value={12}>১২ - ডিসেম্বর (December)</option>
+              </select>
+            </div>
+
+            {/* Deletion Type */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-medium text-[#A1A1AA]">কী ডিলিট করতে চান?</label>
+              <select
+                value={deleteMode}
+                onChange={(e) => setDeleteMode(e.target.value as "ORDERS" | "ARCHIVES")}
+                className="w-full bg-[#181818] border border-[#292929] rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-red-400"
+              >
+                <option value="ORDERS">এই মাসের সকল অর্ডার ও বিক্রয় ডাটা (Wipe Orders)</option>
+                <option value="ARCHIVES">এই মাসের রিপোর্ট ক্লিনআপ ও আর্কাইভ লগ (Wipe Logs)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Reason Input */}
+          <div className="space-y-1.5">
+            <label className="text-xs font-medium text-[#A1A1AA]">ডিলিট করার কারণ (ঐচ্ছিক)</label>
+            <input
+              type="text"
+              placeholder="যেমনঃ টেস্ট অর্ডারের হিসাব মুছে ফ্রেশ অ্যাকাউন্ট তৈরি..."
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              className="w-full bg-[#181818] border border-[#292929] rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-red-400"
+            />
+          </div>
+
+          <div className="p-3 bg-red-950/20 border border-red-900/40 rounded-xl text-[11px] text-red-300 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+            <span>
+              <strong>সতর্কতা:</strong> আপনি যদি &quot;অর্ডার ও বিক্রয় ডাটা&quot; নির্বাচন করেন, তবে নির্বাচিত মাসের সকল টেস্ট অর্ডার ও তাদের পণ্য ডিলিট হয়ে যাবে। এর ফলে ড্যাশবোর্ডের বিক্রয় ও লাভ হিসাব স্বয়ংক্রিয়ভাবে আপডেট হয়ে যাবে।
+            </span>
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="submit"
+              disabled={deletingMonthly}
+              className="px-6 py-2.5 bg-red-600 hover:bg-red-500 text-white font-bold text-xs rounded-xl transition flex items-center gap-2 shadow-lg disabled:opacity-50"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>{deletingMonthly ? "ডিলিট হচ্ছে..." : "নির্বাচিত মাসের ডাটা স্থায়ীভাবে ডিলিট করুন"}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Report Cleanup History with Individual Row Delete */}
+      <div className="bg-[#111111] border border-[#292929] rounded-2xl p-5 space-y-3 shadow-lg">
+        <div className="flex items-center justify-between border-b border-[#292929] pb-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-white">
+              রিপোর্ট ক্লিনআপ ইতিহাস (Cleanup & Archive History)
+            </h2>
+            <p className="text-xs text-[#71717A] mt-0.5">
+              পূর্বে আর্কাইভ করা বা সংরক্ষিত রিপোর্ট লগ (প্রয়োজনে ডিলিট করতে ট্র্যাশ আইকন চাপুন)
+            </p>
+          </div>
+          <span className="text-xs text-[#71717A] font-mono">{cleanupHistory.length} টি রেকর্ড</span>
+        </div>
+
+        {cleanupHistory.length > 0 ? (
+          <div className="space-y-2 text-xs">
+            {cleanupHistory.map((c) => (
+              <div
+                key={c.id}
+                className="p-3 bg-[#181818] hover:bg-[#202020] rounded-xl border border-[#292929] flex items-center justify-between transition group"
+              >
+                <div>
+                  <span className="font-bold text-white block">পিরিয়ড: {c.reportingPeriod}</span>
+                  <span className="text-[11px] text-[#A1A1AA]">{c.reason || "রুটিন মেইনটেন্যান্স"}</span>
+                </div>
+                <div className="flex items-center gap-4">
+                  <div className="text-right text-[11px] text-[#71717A]">
+                    <span>By {c.performedBy}</span>
+                    <p>{formatDhakaDate(c.createdAt)}</p>
+                  </div>
+                  <button
+                    onClick={() => handleDeleteCleanupItem(c.id, c.reportingPeriod)}
+                    className="p-2 text-[#71717A] hover:text-red-400 hover:bg-red-950/40 rounded-lg transition"
+                    title="এই ক্লিনআপ রেকর্ডটি মুছুন"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-[#71717A] py-6 text-center">কোনো ক্লিনআপ হিস্ট্রি রেকর্ড পাওয়া যায়নি।</p>
+        )}
+      </div>
 
       {/* Security Password Prompts Toggle (Section 9.3) */}
       <div className="bg-[#111111] border border-[#292929] rounded-2xl p-6 space-y-4 shadow-lg">
@@ -222,11 +487,24 @@ export default function HistoryAndDeleteReportPage() {
 
       {/* Audit Logs Table (Section 9.3 & 18) */}
       <div className="bg-[#111111] border border-[#292929] rounded-2xl overflow-hidden shadow-lg space-y-3 p-5">
-        <div className="flex items-center justify-between border-b border-[#292929] pb-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-white">
-            অ্যাডমিনিস্ট্রেটিভ অডিট লগ (Administrative Audit Trail)
-          </h2>
-          <span className="text-xs text-[#71717A]">{auditLogs.length} টি লগ রেকর্ড</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#292929] pb-3">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-white">
+              অ্যাডমিনিস্ট্রেটিভ অডিট লগ (Administrative Audit Trail)
+            </h2>
+            <p className="text-xs text-[#71717A]">প্রশাসনিক সকল কাজের স্বয়ংক্রিয় নিরাপত্তা রেকর্ড</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-[#71717A]">{auditLogs.length} টি লগ</span>
+            {auditLogs.length > 0 && (
+              <button
+                onClick={handleClearAuditLogs}
+                className="px-2.5 py-1 bg-red-950/30 hover:bg-red-950/60 border border-red-800/40 text-red-400 text-[11px] font-medium rounded-lg transition"
+              >
+                লগ পরিষ্কার করুন
+              </button>
+            )}
+          </div>
         </div>
 
         {loading ? (
@@ -265,50 +543,22 @@ export default function HistoryAndDeleteReportPage() {
         )}
       </div>
 
-      {/* Report Cleanup History */}
-      {cleanupHistory.length > 0 && (
-        <div className="bg-[#111111] border border-[#292929] rounded-2xl p-5 space-y-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-white border-b border-[#292929] pb-3">
-            রিপোর্ট ক্লিনআপ ইতিহাস (Cleanup & Archive History)
-          </h2>
-
-          <div className="space-y-2 text-xs">
-            {cleanupHistory.map((c) => (
-              <div
-                key={c.id}
-                className="p-3 bg-[#181818] rounded-xl border border-[#292929] flex items-center justify-between"
-              >
-                <div>
-                  <span className="font-bold text-white block">পিরিয়ড: {c.reportingPeriod}</span>
-                  <span className="text-[11px] text-[#A1A1AA]">{c.reason || "রুটিন মেইনটেন্যান্স"}</span>
-                </div>
-                <div className="text-right text-[11px] text-[#71717A]">
-                  <span>By {c.performedBy}</span>
-                  <p>{formatDhakaDate(c.createdAt)}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ARCHIVE CONFIRMATION MODAL WITH 5 SAFETY STEPS (Section 9.3) */}
+      {/* ARCHIVE CONFIRMATION MODAL */}
       {showArchiveModal && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-[#111111] border border-[#292929] rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
             <div className="flex items-center gap-3 text-amber-400 border-b border-[#292929] pb-3">
               <AlertTriangle className="w-6 h-6 flex-shrink-0" />
               <h3 className="text-base font-bold text-white">
-                রিপোর্ট আর্কাইভ ও হিস্টোরিক্যাল ক্লিনআপ
+                রিপোর্ট আর্কাইভ ও হিস্টোরিক্যাল রেকর্ড
               </h3>
             </div>
 
-            {/* Mandatory Safety Notifications per Section 9.3 */}
             <div className="p-3.5 bg-amber-950/20 border border-amber-900/40 rounded-xl space-y-2 text-xs text-amber-300">
               <p className="font-bold">গুরুত্বপূর্ণ নিরাপত্তা শর্তাবলী (Safety Policy):</p>
               <ul className="list-disc list-inside space-y-1 text-[11px] text-[#E4E4E7]">
-                <li>সংরক্ষিত রিপোর্ট আর্কাইভ করলেও মূল Order, Customer, Inventory Movement বা Financial History কখনোই মোছা হবে না।</li>
-                <li>মূল ডাটা অক্ষত থাকায় যেকোনো সময় রিপোর্ট পুনরায় স্বয়ংক্রিয়ভাবে তৈরি করা যাবে।</li>
+                <li>সংরক্ষিত রিপোর্ট আর্কাইভ করলেও মূল Order, Customer বা Financial History অক্ষত থাকবে।</li>
+                <li>যেকোনো সময় রিপোর্ট পুনরায় স্বয়ংক্রিয়ভাবে তৈরি করা যাবে।</li>
                 <li>এই অপারেশনটির একটি স্থায়ী অডিট লগ সংরক্ষিত হবে।</li>
               </ul>
             </div>
@@ -356,7 +606,7 @@ export default function HistoryAndDeleteReportPage() {
                   disabled={archiving}
                   className="flex-1 py-2.5 bg-amber-400 hover:bg-amber-300 text-black font-bold text-xs rounded-xl transition disabled:opacity-50"
                 >
-                  {archiving ? "সংরক্ষণ হচ্ছে..." : "স্পষ্ট অনুমোদন সহ সংরক্ষণ করুন"}
+                  {archiving ? "সংরক্ষণ হচ্ছে..." : "সংরক্ষণ করুন"}
                 </button>
               </div>
             </form>

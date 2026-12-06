@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET(req: NextRequest) {
   try {
     const admin = await getAdminSession(req);
@@ -16,9 +19,9 @@ export async function GET(req: NextRequest) {
       where: search.trim()
         ? {
             OR: [
-              { phone: { contains: search.trim() } },
-              { fullName: { contains: search.trim() } },
-              { address: { contains: search.trim() } },
+              { phone: { contains: search.trim(), mode: "insensitive" } },
+              { fullName: { contains: search.trim(), mode: "insensitive" } },
+              { address: { contains: search.trim(), mode: "insensitive" } },
             ],
           }
         : {},

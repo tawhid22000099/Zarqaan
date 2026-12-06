@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
+import Tilt3D from "@/components/effects/Tilt3D";
 
 export const revalidate = 0;
 
@@ -33,80 +34,85 @@ export default async function GroupsPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {/* All Products Tile */}
-        <Link
-          href="/products"
-          className="group relative aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border-2 border-emerald-500/40 hover:border-emerald-500 transition duration-300 bg-[#111111]"
-        >
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent p-6 flex flex-col justify-end">
-            <span className="text-xs text-emerald-400 font-semibold uppercase tracking-wider">
-              {totalProducts} টি আইটেম
-            </span>
-            <h3 className="text-xl sm:text-2xl font-serif font-bold text-white group-hover:text-emerald-300 transition mt-1">
-              সকল পোশাক ও পণ্য (All)
-            </h3>
-            <p className="text-xs text-[#A1A1AA] mt-1">
-              পাঞ্জাবি, শার্ট এবং সকল প্রিমিয়াম আইটেমের পূর্ণাঙ্গ তালিকা
-            </p>
-            <div className="mt-3 flex items-center gap-1.5 text-xs text-white font-medium">
-              <span>ব্রাউজ করুন</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </div>
-          </div>
-        </Link>
-
-        {/* Dynamic Groups */}
-        {groups.map((g) => (
+        <Tilt3D maxTilt={8} scale={1.02} glare={true} className="h-full">
           <Link
-            key={g.id}
-            href={`/groups/${g.slug}`}
-            className="group relative aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border border-[#292929] hover:border-[#3f3f46] transition duration-300 bg-[#111111]"
+            href="/products"
+            className="group relative block aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border-2 border-emerald-500/40 hover:border-emerald-500 transition duration-300 bg-[#111111] shadow-lg"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={g.coverImage || "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?q=80&w=800&auto=format&fit=crop"}
-              alt={g.name}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-60 group-hover:opacity-80"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent p-6 flex flex-col justify-end">
-              <span className="text-xs text-emerald-400 font-medium">
-                {g._count.products} টি পণ্য
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent p-6 flex flex-col justify-end">
+              <span className="text-xs text-emerald-400 font-semibold uppercase tracking-wider">
+                {totalProducts} টি আইটেম
               </span>
-              <h3 className="text-xl font-serif font-bold text-white group-hover:text-emerald-300 transition mt-1">
-                {g.name}
+              <h3 className="text-xl sm:text-2xl font-serif font-bold text-white group-hover:text-emerald-300 transition mt-1">
+                সকল পোশাক ও পণ্য (All)
               </h3>
-              <p className="text-xs text-[#A1A1AA] line-clamp-2 mt-1">
-                {g.description || "এক্সক্লুসিভ কোয়ালিটি ও মার্জিত আউটলুক"}
+              <p className="text-xs text-[#A1A1AA] mt-1">
+                পাঞ্জাবি, শার্ট এবং সকল প্রিমিয়াম আইটেমের পূর্ণাঙ্গ তালিকা
               </p>
               <div className="mt-3 flex items-center gap-1.5 text-xs text-white font-medium">
-                <span>কালেকশন দেখুন</span>
+                <span>ব্রাউজ করুন</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </div>
           </Link>
+        </Tilt3D>
+
+        {/* Dynamic Groups */}
+        {groups.map((g) => (
+          <Tilt3D key={g.id} maxTilt={8} scale={1.02} glare={true} className="h-full">
+            <Link
+              href={`/groups/${g.slug}`}
+              className="group relative block aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border border-[#292929] hover:border-[#3f3f46] transition duration-300 bg-[#111111] shadow-lg"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={g.coverImage || "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?q=80&w=800&auto=format&fit=crop"}
+                alt={g.name}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-60 group-hover:opacity-80"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent p-6 flex flex-col justify-end">
+                <span className="text-xs text-emerald-400 font-medium">
+                  {g._count.products} টি পণ্য
+                </span>
+                <h3 className="text-xl font-serif font-bold text-white group-hover:text-emerald-300 transition mt-1">
+                  {g.name}
+                </h3>
+                <p className="text-xs text-[#A1A1AA] line-clamp-2 mt-1">
+                  {g.description || "এক্সক্লুসিভ কোয়ালিটি ও মার্জিত আউটলুক"}
+                </p>
+                <div className="mt-3 flex items-center gap-1.5 text-xs text-white font-medium">
+                  <span>কালেকশন দেখুন</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </div>
+            </Link>
+          </Tilt3D>
         ))}
 
         {/* Standalone Products Tile if any */}
         {standaloneCount > 0 && (
-          <Link
-            href="/products?group=standalone"
-            className="group relative aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border border-[#292929] hover:border-[#3f3f46] transition duration-300 bg-[#111111]"
-          >
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent p-6 flex flex-col justify-end">
-              <span className="text-xs text-emerald-400 font-medium">
-                {standaloneCount} টি পণ্য
-              </span>
-              <h3 className="text-xl font-serif font-bold text-white group-hover:text-emerald-300 transition mt-1">
-                স্ট্যান্ডঅ্যালোন অ্যাক্সেসরিজ
-              </h3>
-              <p className="text-xs text-[#A1A1AA] mt-1">
-                লেদার বেল্ট এবং গ্রুপ বহির্ভূত বিশেষ অনুষঙ্গ
-              </p>
-              <div className="mt-3 flex items-center gap-1.5 text-xs text-white font-medium">
-                <span>দেখুন</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+          <Tilt3D maxTilt={8} scale={1.02} glare={true} className="h-full">
+            <Link
+              href="/products?group=standalone"
+              className="group relative block aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border border-[#292929] hover:border-[#3f3f46] transition duration-300 bg-[#111111] shadow-lg"
+            >
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent p-6 flex flex-col justify-end">
+                <span className="text-xs text-emerald-400 font-medium">
+                  {standaloneCount} টি পণ্য
+                </span>
+                <h3 className="text-xl font-serif font-bold text-white group-hover:text-emerald-300 transition mt-1">
+                  স্ট্যান্ডঅ্যালোন অ্যাক্সেসরিজ
+                </h3>
+                <p className="text-xs text-[#A1A1AA] mt-1">
+                  লেদার বেল্ট এবং গ্রুপ বহির্ভূত বিশেষ অনুষঙ্গ
+                </p>
+                <div className="mt-3 flex items-center gap-1.5 text-xs text-white font-medium">
+                  <span>দেখুন</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </div>
               </div>
-            </div>
-          </Link>
+            </Link>
+          </Tilt3D>
         )}
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-import { getAdminSession, COOKIE_ADMIN, COOKIE_SETTINGS, signAdminToken } from "@/lib/auth";
+import { getAdminSession, COOKIE_ADMIN, COOKIE_SETTINGS, signAdminToken, isHttpsRequest } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
 
       response.cookies.set(COOKIE_ADMIN, newToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
+        secure: isHttpsRequest(req),
         sameSite: "lax",
         maxAge: 7 * 24 * 60 * 60,
         path: "/",

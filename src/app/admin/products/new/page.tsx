@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { formatBDT } from "@/lib/format";
 import {
   ArrowLeft,
   Upload,
@@ -13,6 +14,7 @@ import {
   Layers,
   AlertCircle,
   Package,
+  TrendingUp,
 } from "lucide-react";
 
 interface VariantItem {
@@ -56,6 +58,8 @@ export default function NewProductPage() {
   const [weight, setWeight] = useState("");
   const [isAvailable, setIsAvailable] = useState(true);
   const [isFeatured, setIsFeatured] = useState(false);
+  const [isBestseller, setIsBestseller] = useState(false);
+  const [slideshowInterval, setSlideshowInterval] = useState(3000);
 
   // Images state (Multiple image uploads per Section 6.2)
   const [images, setImages] = useState<ImageItem[]>([]);
@@ -71,7 +75,7 @@ export default function NewProductPage() {
       regularPrice: 0,
       offerPrice: null,
       actualPurchaseCost: 0,
-      stockQuantity: 10,
+      stockQuantity: 1,
       isAvailable: true,
     },
   ]);
@@ -104,6 +108,11 @@ export default function NewProductPage() {
         method: "POST",
         body: formData,
       });
+
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
 
       const data = await res.json();
       if (!res.ok) {
@@ -153,8 +162,9 @@ export default function NewProductPage() {
     );
   };
 
-  // Remove Image
+  // Remove Image (and clean up unsaved upload from Cloudinary/local)
   const handleRemoveImage = (index: number) => {
+    const removedUrl = images[index]?.url;
     setImages((prev) => {
       const filtered = prev.filter((_, idx) => idx !== index);
       if (filtered.length > 0 && !filtered.some((img) => img.isPrimary)) {
@@ -162,6 +172,13 @@ export default function NewProductPage() {
       }
       return filtered;
     });
+    if (removedUrl) {
+      fetch("/api/uploads", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: removedUrl }),
+      }).catch(() => {});
+    }
   };
 
   // Variant management
@@ -179,7 +196,7 @@ export default function NewProductPage() {
         regularPrice: reg,
         offerPrice: off,
         actualPurchaseCost: cost,
-        stockQuantity: 10,
+        stockQuantity: 1,
         isAvailable: true,
       },
     ]);
@@ -256,6 +273,8 @@ export default function NewProductPage() {
         weight: weight.trim() || null,
         isAvailable,
         isFeatured,
+        isBestseller,
+        slideshowInterval,
         images,
         variants: finalVariants,
       };
@@ -265,6 +284,11 @@ export default function NewProductPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
 
       const data = await res.json();
       if (!res.ok) {
@@ -539,6 +563,102 @@ export default function NewProductPage() {
                 required
               />
             </div>
+
+            {/* Live Profit Analysis Box */}
+            <div className="sm:col-span-3 bg-[#181818] border border-emerald-500/30 rounded-xl p-4 space-y-2.5 mt-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <TrendingUp className="w-4 h-4 text-emerald-400" />
+                  <span>লাইভ লাভ ও স্টক হিসাব ক্যালকুলেটর (Live Profit Breakdown)</span>
+                </span>
+                <span className="text-[11px] text-emerald-400 font-mono font-bold bg-emerald-950/60 px-2.5 py-0.5 rounded-full border border-emerald-800/40">
+                  মার্জিন:{" "}
+                  {(
+                    ((offerPrice ? parseFloat(offerPrice) : parseFloat(regularPrice) || 0) > 0
+                      ? (((offerPrice ? parseFloat(offerPrice) : parseFloat(regularPrice) || 0) -
+                          (parseFloat(actualPurchaseCost) || 0)) /
+                          (offerPrice ? parseFloat(offerPrice) : parseFloat(regularPrice) || 0)) *
+                        100
+                      : 0)
+                  ).toFixed(1)}
+                  %
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                <div className="bg-[#111111] p-3 rounded-lg border border-[#292929]">
+                  <span className="text-[10px] text-[#A1A1AA] block">প্রতি ১ পিসে লাভ (Unit Profit)</span>
+                  <span
+                    className={`text-base font-bold font-mono ${
+                      (offerPrice ? parseFloat(offerPrice) : parseFloat(regularPrice) || 0) -
+                        (parseFloat(actualPurchaseCost) || 0) >=
+                      0
+                        ? "text-emerald-400"
+                        : "text-red-400"
+                    }`}
+                  >
+                    {formatBDT(
+                      (offerPrice ? parseFloat(offerPrice) : parseFloat(regularPrice) || 0) -
+                        (parseFloat(actualPurchaseCost) || 0)
+                    )}
+                  </span>
+                </div>
+
+                <div className="bg-[#111111] p-3 rounded-lg border border-[#292929]">
+                  <span className="text-[10px] text-[#A1A1AA] block">মোট ভ্যারিয়েন্ট স্টক</span>
+                  <span className="text-base font-bold font-mono text-white">
+                    {variants.reduce((sum, v) => sum + (parseInt(String(v.stockQuantity), 10) || 0), 0)} টি
+                  </span>
+                </div>
+
+                <div className="bg-[#111111] p-3 rounded-lg border border-[#292929]">
+                  <span className="text-[10px] text-[#A1A1AA] block">স্টকের মোট ক্রয়মূল্য</span>
+                  <span className="text-base font-bold font-mono text-[#A1A1AA]">
+                    {formatBDT(
+                      (parseFloat(actualPurchaseCost) || 0) *
+                        variants.reduce((sum, v) => sum + (parseInt(String(v.stockQuantity), 10) || 0), 0)
+                    )}
+                  </span>
+                </div>
+
+                <div className="bg-[#111111] p-3 rounded-lg border border-emerald-500/40">
+                  <span className="text-[10px] text-emerald-300 font-medium block">সব বিক্রি হলে মোট লাভ</span>
+                  <span
+                    className={`text-base font-bold font-mono ${
+                      ((offerPrice ? parseFloat(offerPrice) : parseFloat(regularPrice) || 0) -
+                        (parseFloat(actualPurchaseCost) || 0)) *
+                        variants.reduce((sum, v) => sum + (parseInt(String(v.stockQuantity), 10) || 0), 0) >=
+                      0
+                        ? "text-emerald-400"
+                        : "text-red-400"
+                    }`}
+                  >
+                    {formatBDT(
+                      ((offerPrice ? parseFloat(offerPrice) : parseFloat(regularPrice) || 0) -
+                        (parseFloat(actualPurchaseCost) || 0)) *
+                        variants.reduce((sum, v) => sum + (parseInt(String(v.stockQuantity), 10) || 0), 0)
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-[#71717A] pt-1">
+                💡 <strong className="text-white">হিসাব ব্যাখ্যা:</strong> ১টি বিক্রি করলে লাভ হবে{" "}
+                {formatBDT(
+                  (offerPrice ? parseFloat(offerPrice) : parseFloat(regularPrice) || 0) -
+                    (parseFloat(actualPurchaseCost) || 0)
+                )}
+                । আর স্টকে থাকা{" "}
+                {variants.reduce((sum, v) => sum + (parseInt(String(v.stockQuantity), 10) || 0), 0)} টি সম্পূর্ণ বিক্রি
+                হলে সর্বমোট স্টক লাভ হবে{" "}
+                {formatBDT(
+                  ((offerPrice ? parseFloat(offerPrice) : parseFloat(regularPrice) || 0) -
+                    (parseFloat(actualPurchaseCost) || 0)) *
+                    variants.reduce((sum, v) => sum + (parseInt(String(v.stockQuantity), 10) || 0), 0)
+                )}
+                ।
+              </p>
+            </div>
           </div>
         </div>
 
@@ -694,6 +814,55 @@ export default function NewProductPage() {
               >
                 {isFeatured ? "Featured" : "Regular"}
               </button>
+            </div>
+
+            {/* Bestseller Toggle */}
+            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#181818] border border-[#292929] sm:col-span-2">
+              <div>
+                <span className="text-xs font-bold text-white block">
+                  Bestseller Product (সর্বাধিক বিক্রিত পণ্য)
+                </span>
+                <span className="text-[11px] text-[#71717A]">
+                  হোমপেজের Bestsellers / সর্বাধিক বিক্রিত সেকশনে দেখাতে চাইলে অন করুন
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsBestseller(!isBestseller)}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${
+                  isBestseller ? "bg-blue-600 text-white" : "bg-[#292929] text-[#71717A]"
+                }`}
+              >
+                {isBestseller ? "Bestseller (ON)" : "Regular (OFF)"}
+              </button>
+            </div>
+
+            {/* Auto Image Slideshow Interval Setting */}
+            <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#181818] border border-[#292929] sm:col-span-2">
+              <div>
+                <span className="text-xs font-bold text-white block">
+                  একাধিক ছবির অটো স্লাইডশো সময় (Auto Photo Switcher)
+                </span>
+                <span className="text-[11px] text-[#71717A]">
+                  ওয়েবসাইটে একাধিক ছবি থাকলে কত সেকেন্ড পর পর স্বয়ংক্রিয়ভাবে ছবি পরিবর্তন হবে
+                </span>
+              </div>
+              <select
+                value={slideshowInterval}
+                onChange={(e) => setSlideshowInterval(parseInt(e.target.value, 10))}
+                className="bg-[#111111] border border-[#333333] text-xs font-bold text-white rounded-xl px-3 py-2 outline-none focus:border-blue-500 cursor-pointer"
+              >
+                <option value={1500}>১.৫ সেকেন্ড (1500ms)</option>
+                <option value={3000}>৩ সেকেন্ড (3000ms - ডিফল্ট)</option>
+                <option value={5000}>৫ সেকেন্ড (5000ms)</option>
+                <option value={10000}>১০ সেকেন্ড (10s)</option>
+                <option value={15000}>১৫ সেকেন্ড (15s)</option>
+                <option value={30000}>৩০ সেকেন্ড (30s)</option>
+                <option value={60000}>১ মিনিট (60s)</option>
+                <option value={90000}>দেড় মিনিট / ৯০ সেকেন্ড (90s)</option>
+                <option value={120000}>২ মিনিট (120s)</option>
+                <option value={0}>অটো পরিবর্তন বন্ধ (Off)</option>
+              </select>
             </div>
           </div>
         </div>

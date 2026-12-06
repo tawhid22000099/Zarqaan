@@ -177,9 +177,18 @@ export async function PATCH(
         },
       });
 
+      const fullCanceledOrder = await prisma.order.findUnique({
+        where: { id: order.id },
+        include: {
+          items: true,
+          statusHistory: { orderBy: { createdAt: "desc" } },
+          customer: true,
+        },
+      });
+
       return NextResponse.json({
         success: true,
-        order: canceledOrder,
+        order: fullCanceledOrder,
         message: "অর্ডারটি সফলভাবে বাতিল করা হয়েছে।",
       });
     }
@@ -284,7 +293,16 @@ export async function PATCH(
         },
       });
 
-      return NextResponse.json({ success: true, order: rejectedOrder });
+      const fullRejectedOrder = await prisma.order.findUnique({
+        where: { id: order.id },
+        include: {
+          items: true,
+          statusHistory: { orderBy: { createdAt: "desc" } },
+          customer: true,
+        },
+      });
+
+      return NextResponse.json({ success: true, order: fullRejectedOrder });
     }
 
     // Admin Updating Customer-facing Status
@@ -339,7 +357,16 @@ export async function PATCH(
       },
     });
 
-    return NextResponse.json({ success: true, order: updatedOrder });
+    const fullUpdatedOrder = await prisma.order.findUnique({
+      where: { id: order.id },
+      include: {
+        items: true,
+        statusHistory: { orderBy: { createdAt: "desc" } },
+        customer: true,
+      },
+    });
+
+    return NextResponse.json({ success: true, order: fullUpdatedOrder });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Error updating order";
     return NextResponse.json({ error: message }, { status: 500 });

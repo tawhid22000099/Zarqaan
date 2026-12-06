@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET(req: NextRequest) {
   try {
     const admin = await getAdminSession(req);
@@ -77,8 +80,8 @@ export async function GET(req: NextRequest) {
         for (const v of p.variants) {
           const qty = v.stockQuantity;
           pTotalStock += qty;
-          const effectivePrice = v.offerPrice !== null && v.offerPrice !== undefined ? v.offerPrice : v.regularPrice;
-          const cost = v.actualPurchaseCost || 0;
+          const effectivePrice = v.offerPrice !== null && v.offerPrice !== undefined ? v.offerPrice : (v.regularPrice || p.regularPrice);
+          const cost = (v.actualPurchaseCost !== null && v.actualPurchaseCost !== undefined && v.actualPurchaseCost > 0) ? v.actualPurchaseCost : (p.actualPurchaseCost || 0);
 
           currentStockQuantity += qty;
           currentStockSellingValue += qty * effectivePrice;
@@ -170,8 +173,10 @@ export async function GET(req: NextRequest) {
 
     // Time-filtered metrics
     let filteredRevenue = 0;
+    let filteredCostOfSoldProducts = 0;
     let filteredGrossProfit = 0;
     let filteredOrdersCount = 0;
+    let filteredSoldUnits = 0;
 
     // Group Sales Performance Map (Section 5.17)
     const groupSalesMap = new Map<
@@ -267,7 +272,9 @@ export async function GET(req: NextRequest) {
         filteredOrdersCount++;
         if (isDelivered) {
           for (const item of order.items) {
+            filteredSoldUnits += item.quantity;
             filteredRevenue += item.subtotal;
+            filteredCostOfSoldProducts += item.totalPurchaseCost;
             filteredGrossProfit += item.subtotal - item.totalPurchaseCost;
           }
         }
@@ -427,6 +434,61 @@ export async function GET(req: NextRequest) {
       createdAt: o.createdAt,
     }));
 
+    // Comprehensive Product Profit Ledger (Section 5 Product Breakdown)
+    const allProductReports = products.map((p) => {
+      let totalStock = 0;
+      let totalStockCost = 0;
+      let totalStockSellingValue = 0;
+      const basePrice = p.offerPrice !== null && p.offerPrice !== undefined ? p.offerPrice : p.regularPrice;
+      let baseCost = p.actualPurchaseCost || 0;
+
+      if (p.variants && p.variants.length > 0) {
+        for (const v of p.variants) {
+          const qty = v.stockQuantity;
+          const vCost =
+            v.actualPurchaseCost !== null && v.actualPurchaseCost !== undefined && v.actualPurchaseCost > 0
+              ? v.actualPurchaseCost
+              : baseCost;
+          const vPrice =
+            v.offerPrice !== null && v.offerPrice !== undefined ? v.offerPrice : (v.regularPrice || basePrice);
+          totalStock += qty;
+          totalStockCost += qty * vCost;
+          totalStockSellingValue += qty * vPrice;
+        }
+        if (baseCost === 0 && p.variants[0]?.actualPurchaseCost) {
+          baseCost = p.variants[0].actualPurchaseCost;
+        }
+      } else {
+        totalStock = p.availableStock;
+        totalStockCost = totalStock * baseCost;
+        totalStockSellingValue = totalStock * basePrice;
+      }
+
+      const unitProfit = basePrice - baseCost;
+      const profitMargin = basePrice > 0 ? (unitProfit / basePrice) * 100 : 0;
+      const potProfit = totalStockSellingValue - totalStockCost;
+      const pSales = productSalesMap.get(p.id);
+
+      return {
+        id: p.id,
+        name: p.name,
+        sku: p.sku || p.variants?.[0]?.sku || "N/A",
+        groupName: p.group?.name || "Standalone",
+        regularPrice: p.regularPrice,
+        offerPrice: p.offerPrice,
+        unitSellingPrice: basePrice,
+        unitCost: baseCost,
+        unitProfit,
+        profitMargin,
+        stockQuantity: totalStock,
+        totalStockCost,
+        totalStockSellingValue,
+        potentialStockProfit: potProfit,
+        soldUnits: pSales?.deliveredUnits || 0,
+        realizedProfit: pSales?.profit || 0,
+      };
+    });
+
     return NextResponse.json({
       metrics: {
         // 5.1
@@ -465,12 +527,16 @@ export async function GET(req: NextRequest) {
         // Filtered snapshot
         filtered: {
           revenue: filteredRevenue,
+          costOfSoldProducts: filteredCostOfSoldProducts,
           grossProfit: filteredGrossProfit,
           ordersCount: filteredOrdersCount,
+          soldUnits: filteredSoldUnits,
         },
       },
       // 5.17
       groupReports,
+      // Product Ledger Breakdown
+      allProductReports,
       // Extras
       lowStockProducts,
       stockOutProducts,

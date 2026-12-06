@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Phone, Eye, EyeOff, LogIn, AlertCircle } from "lucide-react";
 
+import Image from "next/image";
+
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get("redirect") || "/account";
+  const redirectUrl = searchParams.get("redirect") || "/";
 
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -65,14 +67,26 @@ function LoginContent() {
 
   return (
     <div className="max-w-md mx-auto px-4 py-16 sm:py-24">
-      <div className="bg-[#111111] border border-[#292929] rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl">
-        <div className="text-center space-y-2">
-          <Link href="/" className="inline-block select-none">
-            <span className="font-serif tracking-[0.25em] text-2xl font-extrabold text-white">
+      <div className="card-3d-lift modal-3d bg-[#111111] border border-[#292929] rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl">
+        <div className="text-center space-y-3">
+          <Link href="/" className="inline-block select-none group">
+            <div className="relative w-16 h-16 mx-auto rounded-2xl overflow-hidden border border-[#292929] bg-black shadow-md flex items-center justify-center mb-2 group-hover:border-white/40 transition">
+              <Image
+                src="/images/logo.jpg"
+                alt="ZARQAAN Logo"
+                fill
+                className="object-cover"
+                priority
+              />
+            </div>
+            <span className="font-serif tracking-[0.25em] text-2xl font-extrabold text-white block">
               ZARQAAN
             </span>
+            <p className="text-[10px] tracking-[0.2em] text-[#A1A1AA] uppercase font-sans">
+              Your Vision, Our Commitment
+            </p>
           </Link>
-          <h1 className="text-xl font-bold text-white">কাস্টমার লগইন</h1>
+          <h1 className="text-xl font-bold text-white pt-1">কাস্টমার লগইন</h1>
           <p className="text-xs text-[#A1A1AA]">
             আপনার অর্ডার ট্র্যাকিং এবং শপিং ব্যাগ ব্যবস্থাপনার জন্য লগইন করুন
           </p>
@@ -130,7 +144,7 @@ function LoginContent() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-white text-black font-semibold text-xs sm:text-sm rounded-xl hover:bg-[#E4E4E7] transition flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
+            className="btn-3d btn-3d-shine w-full py-3 bg-white text-black font-semibold text-xs sm:text-sm rounded-xl hover:bg-[#E4E4E7] transition flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
           >
             <LogIn className="w-4 h-4" />
             <span>{loading ? "যাচাই করা হচ্ছে..." : "লগইন করুন"}</span>

@@ -92,16 +92,23 @@ export default function AdminSingleOrderPage({
   const loadOrder = () => {
     fetch(`/api/orders/${id}`)
       .then((res) => {
+        if (res.status === 401) {
+          window.location.href = "/admin/login";
+          return null;
+        }
         if (!res.ok) throw new Error("Order not found");
         return res.json();
       })
-      .then((data) => setOrder(data.order))
+      .then((data) => {
+        if (data?.order) setOrder(data.order);
+      })
       .catch((err) => console.error(err))
       .finally(() => setLoading(false));
   };
 
   useEffect(() => {
     loadOrder();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   // Handle Customer-facing Status Dropdown Change (Section 7)
@@ -123,12 +130,25 @@ export default function AdminSingleOrderPage({
         }),
       });
 
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
+
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Failed to update order status");
       }
 
-      setOrder(data.order);
+      setOrder((prev) => {
+        if (!prev) return data.order;
+        return {
+          ...prev,
+          ...data.order,
+          items: data.order?.items && data.order.items.length > 0 ? data.order.items : prev.items,
+          statusHistory: data.order?.statusHistory && data.order.statusHistory.length > 0 ? data.order.statusHistory : prev.statusHistory,
+        };
+      });
       setStatusMessage("Order status updated successfully!");
       setTimeout(() => setStatusMessage(null), 3000);
     } catch (err: unknown) {
@@ -157,7 +177,15 @@ export default function AdminSingleOrderPage({
         throw new Error(data.error || "Failed to reject order");
       }
 
-      setOrder(data.order);
+      setOrder((prev) => {
+        if (!prev) return data.order;
+        return {
+          ...prev,
+          ...data.order,
+          items: data.order?.items && data.order.items.length > 0 ? data.order.items : prev.items,
+          statusHistory: data.order?.statusHistory && data.order.statusHistory.length > 0 ? data.order.statusHistory : prev.statusHistory,
+        };
+      });
       setShowRejectModal(false);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error rejecting order";
@@ -181,8 +209,9 @@ export default function AdminSingleOrderPage({
   const isRejected = order.status === "REJECTED";
 
   // Calculate total gross profit of this order for Admin
-  const totalCostBasis = order.items.reduce((acc, i) => acc + i.totalPurchaseCost, 0);
-  const orderGrossProfit = order.subtotal - totalCostBasis;
+  const orderItems = order.items || [];
+  const totalCostBasis = orderItems.reduce((acc, i) => acc + (i.totalPurchaseCost || 0), 0);
+  const orderGrossProfit = (order.subtotal || 0) - totalCostBasis;
 
   return (
     <div className="space-y-8 pb-16">
@@ -285,7 +314,7 @@ export default function AdminSingleOrderPage({
             </h2>
 
             <div className="space-y-3">
-              {order.items.map((item) => (
+              {orderItems.map((item) => (
                 <div
                   key={item.id}
                   className="p-4 rounded-xl bg-[#181818] border border-[#292929] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"

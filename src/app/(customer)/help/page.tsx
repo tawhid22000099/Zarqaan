@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { MessageSquare, PhoneCall, Clock, ShieldCheck, HelpCircle } from "lucide-react";
+import { buildWhatsAppUrl, formatWhatsAppNumber } from "@/lib/format";
 
 export const revalidate = 0;
 
@@ -11,9 +12,9 @@ export default async function HelpCentrePage() {
     where: { id: "default" },
   });
 
-  const whatsapp = helpSettings?.whatsappNumber || "8801700000000";
-  const cleanWa = whatsapp.replace(/\D/g, "");
-  const waUrl = `https://wa.me/${cleanWa}?text=${encodeURIComponent("আসসালামু আলাইকুম, ZARQAAN হেল্প সেন্টারে সহায়তা প্রয়োজন।")}`;
+  const whatsapp = helpSettings?.whatsappNumber || storeSettings?.contactPhone || "8801333474848";
+  const cleanWa = formatWhatsAppNumber(whatsapp);
+  const waUrl = buildWhatsAppUrl(cleanWa, "আসসালামু আলাইকুম, ZARQAAN হেল্প সেন্টারে সহায়তা প্রয়োজন।");
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-10">

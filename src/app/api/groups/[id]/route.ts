@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
+import { cleanupUnusedMediaUrls } from "@/lib/mediaCleanup";
 
 export async function PUT(
   req: NextRequest,
@@ -40,6 +41,10 @@ export async function PUT(
         performedBy: admin.username,
       },
     });
+
+    if (existing.coverImage && existing.coverImage !== updated.coverImage) {
+      await cleanupUnusedMediaUrls([existing.coverImage]);
+    }
 
     return NextResponse.json({ success: true, group: updated });
   } catch (error: unknown) {
@@ -82,6 +87,10 @@ export async function DELETE(
     await prisma.productGroup.delete({
       where: { id },
     });
+
+    if (group.coverImage) {
+      await cleanupUnusedMediaUrls([group.coverImage]);
+    }
 
     await prisma.auditLog.create({
       data: {

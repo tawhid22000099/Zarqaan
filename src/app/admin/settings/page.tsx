@@ -16,6 +16,8 @@ import {
   EyeOff,
   Store,
   Save,
+  Flame,
+  Truck,
 } from "lucide-react";
 
 export default function AdminSettingsPage() {
@@ -52,8 +54,8 @@ export default function AdminSettingsPage() {
             setFreeShippingThreshold(String(data.storeSettings.freeShippingThreshold || 3000));
             setLowStockThreshold(String(data.storeSettings.lowStockThreshold || 5));
           }
-          // Check if session token cookie is valid
-          setIsUnlocked(document.cookie.includes("zarqaan_settings_session"));
+          // Check server-verified httpOnly settings session
+          setIsUnlocked(Boolean(data?.settingsUnlocked));
         }
       } catch {
         // ignore
@@ -220,8 +222,8 @@ export default function AdminSettingsPage() {
         </p>
       </div>
 
-      {/* The 4 Main Settings Sub-options (Section 9) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* The Main Settings Sub-options */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
         {/* 1. Password Management */}
         <Link
           href="/admin/settings/password-management"
@@ -266,7 +268,7 @@ export default function AdminSettingsPage() {
             ৩. History & Delete Report
           </h2>
           <p className="text-xs text-[#A1A1AA] leading-relaxed">
-            সকল অডিট লগ, রিপোর্ট আর্কাইভ এবং সিকিউরিটি পাসওয়ার্ড প্রম্পট নিয়ন্ত্রণ।
+            সকল অডিট লগ, রিপোর্ট আর্কাইভ, নির্দিষ্ট মাসের ডাটা ডিলিট ও সিকিউরিটি প্রম্পট।
           </p>
         </Link>
 
@@ -283,6 +285,54 @@ export default function AdminSettingsPage() {
           </h2>
           <p className="text-xs text-[#A1A1AA] leading-relaxed">
             কাস্টমার সাপোর্টের WhatsApp নম্বর এবং সাপোর্ট নির্দেশনা নির্ধারণ করুন।
+          </p>
+        </Link>
+
+        {/* 5. Homepage & 3D Logo Customization */}
+        <Link
+          href="/admin/settings/homepage"
+          className="bg-[#111111] border border-[#292929] hover:border-blue-500/60 p-5 rounded-2xl transition space-y-3 group shadow-lg"
+        >
+          <div className="w-10 h-10 rounded-xl bg-[#181818] border border-[#292929] flex items-center justify-center text-blue-400 group-hover:bg-blue-950 transition">
+            <Store className="w-5 h-5" />
+          </div>
+          <h2 className="text-sm font-bold text-white group-hover:text-blue-400 transition font-serif">
+            ৫. Homepage &amp; 3D Logo
+          </h2>
+          <p className="text-xs text-[#A1A1AA] leading-relaxed">
+            হোমপেজের ব্যানার, হেডলাইন, সেকশন ভিজিবিলিটি এবং 3D লোগো নিয়ন্ত্রণ করুন।
+          </p>
+        </Link>
+
+        {/* 6. Reset Website (Factory Reset) */}
+        <Link
+          href="/admin/settings/reset-website"
+          className="bg-[#111111] border border-red-900/40 hover:border-red-500 p-5 rounded-2xl transition space-y-3 group shadow-lg"
+        >
+          <div className="w-10 h-10 rounded-xl bg-red-950/40 border border-red-800 flex items-center justify-center text-red-400 group-hover:bg-red-900/60 transition">
+            <Flame className="w-5 h-5" />
+          </div>
+          <h2 className="text-sm font-bold text-white group-hover:text-red-400 transition font-serif">
+            ৬. Reset Website
+          </h2>
+          <p className="text-xs text-[#A1A1AA] leading-relaxed">
+            ওয়েবসাইটের সমস্ত প্রোডাক্ট, অর্ডার ও কাস্টমার ডাটা সম্পূর্ণ মুছে ফ্যাক্টরি রিসেট করুন।
+          </p>
+        </Link>
+
+        {/* 7. Delivery & Trust System */}
+        <Link
+          href="/admin/settings/delivery"
+          className="bg-[#111111] border border-[#292929] hover:border-emerald-500/60 p-5 rounded-2xl transition space-y-3 group shadow-lg"
+        >
+          <div className="w-10 h-10 rounded-xl bg-[#181818] border border-[#292929] flex items-center justify-center text-emerald-400 group-hover:bg-emerald-950 transition">
+            <Truck className="w-5 h-5" />
+          </div>
+          <h2 className="text-sm font-bold text-white group-hover:text-emerald-400 transition font-serif">
+            ৭. Delivery &amp; Trust System
+          </h2>
+          <p className="text-xs text-[#A1A1AA] leading-relaxed">
+            কাস্টম ডেলিভারি চার্জ, প্রোডাক্ট ট্রাস্ট ব্যাজ (৩-৪টি), ফ্রি ডেলিভারি ও টপ নোটিস বার।
           </p>
         </Link>
       </div>

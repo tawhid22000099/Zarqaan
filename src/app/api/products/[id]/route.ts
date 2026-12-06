@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
+import { cleanupUnusedMediaUrls, parseMediaUrlsJson } from "@/lib/mediaCleanup";
 
 export async function GET(
   req: NextRequest,
@@ -41,7 +42,7 @@ export async function GET(
 
     if (admin) {
       return NextResponse.json({
-        product: { ...product, avgRating, reviewCount: approvedReviews.length },
+        product: { ...product, reviews: approvedReviews, avgRating, reviewCount: approvedReviews.length },
       });
     }
 
@@ -108,6 +109,8 @@ export async function PUT(
       actualPurchaseCost,
       isAvailable,
       isFeatured,
+      isBestseller,
+      slideshowInterval,
       brand,
       tags,
       weight,
@@ -143,6 +146,36 @@ export async function PUT(
       let totalStock = existing.availableStock;
       if (variants && Array.isArray(variants)) {
         totalStock = 0;
+        const submittedVariantIds = variants
+          .map((v: { id?: string }) => v.id)
+          .filter(Boolean) as string[];
+
+        // Clean up any removed variants that admin deleted in UI
+        const variantsToDelete = await tx.productVariant.findMany({
+          where: {
+            productId: id,
+            id: { notIn: submittedVariantIds },
+          },
+          select: { id: true },
+        });
+
+        const deleteVarIds = variantsToDelete.map((v) => v.id);
+        if (deleteVarIds.length > 0) {
+          await tx.orderItem.updateMany({
+            where: { variantId: { in: deleteVarIds } },
+            data: { variantId: null },
+          });
+          await tx.inventoryTransaction.deleteMany({
+            where: { variantId: { in: deleteVarIds } },
+          });
+          await tx.cartItem.deleteMany({
+            where: { variantId: { in: deleteVarIds } },
+          });
+          await tx.productVariant.deleteMany({
+            where: { id: { in: deleteVarIds } },
+          });
+        }
+
         for (const [vIdx, v] of variants.entries()) {
           const varQty = parseInt(String(v.stockQuantity || 0), 10) || 0;
           totalStock += varQty;
@@ -234,6 +267,8 @@ export async function PUT(
           availableStock: totalStock,
           isAvailable: isAvailable !== undefined ? Boolean(isAvailable) : existing.isAvailable,
           isFeatured: isFeatured !== undefined ? Boolean(isFeatured) : existing.isFeatured,
+          isBestseller: isBestseller !== undefined ? Boolean(isBestseller) : existing.isBestseller,
+          slideshowInterval: slideshowInterval !== undefined && slideshowInterval !== null ? parseInt(String(slideshowInterval), 10) : existing.slideshowInterval,
           brand: brand !== undefined ? brand : existing.brand,
           tags: tags !== undefined ? tags : existing.tags,
           weight: weight !== undefined ? weight : existing.weight,
@@ -254,6 +289,24 @@ export async function PUT(
         performedBy: admin.username,
       },
     });
+
+    // Clean up any removed product/variant images from Cloudinary or local storage
+    const oldMediaUrls = [
+      ...existing.images.map((img) => img.url),
+      ...existing.variants.map((v) => v.imageUrl),
+    ];
+    const currentMediaUrls = new Set(
+      [
+        ...updated.images.map((img) => img.url),
+        ...updated.variants.map((v) => v.imageUrl),
+      ].filter((u): u is string => Boolean(u))
+    );
+    const removedUrls = oldMediaUrls
+      .filter((u): u is string => Boolean(u))
+      .filter((u) => !currentMediaUrls.has(u));
+    if (removedUrls.length > 0) {
+      await cleanupUnusedMediaUrls(removedUrls);
+    }
 
     return NextResponse.json({ success: true, product: updated });
   } catch (error: unknown) {
@@ -276,7 +329,9 @@ export async function DELETE(
     const product = await prisma.product.findUnique({
       where: { id },
       include: {
-        _count: { select: { orderItems: true } },
+        images: { select: { url: true } },
+        variants: true,
+        reviews: { select: { mediaUrls: true } },
       },
     });
 
@@ -284,48 +339,72 @@ export async function DELETE(
       return NextResponse.json({ error: "Product not found" }, { status: 404 });
     }
 
-    // Safety rule (Section 6.2):
-    // If product has been part of historical orders, preserve order history!
-    if (product._count.orderItems > 0) {
-      // Soft-deactivate product so order records remain intact
-      await prisma.product.update({
-        where: { id },
-        data: {
-          isAvailable: false,
-          availableStock: 0,
-        },
+    const variantIds = product.variants.map((v) => v.id);
+    const candidateMediaUrls: Array<string | null | undefined> = [
+      ...product.images.map((img) => img.url),
+      ...product.variants.map((v) => v.imageUrl),
+      ...product.reviews.flatMap((r) => parseMediaUrlsJson(r.mediaUrls)),
+    ];
+
+    // Atomic complete deletion while preserving Order history snapshots
+    await prisma.$transaction(async (tx) => {
+      // 1. Decouple past OrderItems so order history, items, and calculations are 100% preserved
+      await tx.orderItem.updateMany({
+        where: { productId: id },
+        data: { productId: null, variantId: null },
       });
 
-      await prisma.auditLog.create({
+      // 2. Clean up any cart items holding this product or its variants
+      await tx.cartItem.deleteMany({
+        where: { productId: id },
+      });
+      if (variantIds.length > 0) {
+        await tx.cartItem.deleteMany({
+          where: { variantId: { in: variantIds } },
+        });
+      }
+
+      // 3. Clean up inventory logs for this product
+      await tx.inventoryTransaction.deleteMany({
+        where: { productId: id },
+      });
+
+      // 4. Clean up reviews
+      await tx.customerReview.deleteMany({
+        where: { productId: id },
+      });
+
+      // 5. Clean up images
+      await tx.productImage.deleteMany({
+        where: { productId: id },
+      });
+
+      // 6. Clean up variants
+      await tx.productVariant.deleteMany({
+        where: { productId: id },
+      });
+
+      // 7. Delete the product itself
+      await tx.product.delete({
+        where: { id },
+      });
+
+      // 8. Record audit log
+      await tx.auditLog.create({
         data: {
-          action: "DEACTIVATE_PRODUCT",
+          action: "DELETE_PRODUCT",
           targetType: "PRODUCT",
           targetId: id,
-          details: `Product '${product.name}' was deactivated (marked unavailable with 0 stock) to preserve ${product._count.orderItems} past order item records.`,
+          details: `Permanently deleted product '${product.name}'`,
           performedBy: admin.username,
         },
       });
-
-      return NextResponse.json({
-        success: true,
-        message: `Product '${product.name}' deactivated and hidden to protect historical order records.`,
-      });
-    }
-
-    // If never ordered, can safely hard delete
-    await prisma.product.delete({ where: { id } });
-
-    await prisma.auditLog.create({
-      data: {
-        action: "DELETE_PRODUCT",
-        targetType: "PRODUCT",
-        targetId: id,
-        details: `Deleted product '${product.name}'`,
-        performedBy: admin.username,
-      },
     });
 
-    return NextResponse.json({ success: true, message: "Product deleted successfully" });
+    // Clean up deleted product's images from Cloudinary/local if not referenced by order snapshots or other records
+    await cleanupUnusedMediaUrls(candidateMediaUrls);
+
+    return NextResponse.json({ success: true, message: `Product '${product.name}' deleted successfully` });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to delete product";
     return NextResponse.json({ error: message }, { status: 500 });

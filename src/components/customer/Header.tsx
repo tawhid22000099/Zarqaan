@@ -2,22 +2,56 @@
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { Search, ShoppingBag, User, Menu, X, PhoneCall } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { Search, ShoppingBag, User, Heart, Menu, X, PhoneCall } from "lucide-react";
+import { useRouter, usePathname } from "next/navigation";
+import Logo3D from "@/components/Logo3D";
 
 export default function Header() {
   const router = useRouter();
+  const pathname = usePathname();
   const [searchQuery, setSearchQuery] = useState("");
   const [cartCount, setCartCount] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [customer, setCustomer] = useState<{ fullName?: string; phone?: string } | null>(null);
+  const [storeSettings, setStoreSettings] = useState<{
+    storeName?: string;
+    logoUrl?: string | null;
+    freeShippingThreshold?: number;
+    defaultShippingCharge?: number;
+    deliveryConfig?: string | null;
+  } | null>(null);
+  const [announcementEnabled, setAnnouncementEnabled] = useState(true);
+  const [announcementText, setAnnouncementText] = useState("সরাসরি দেশব্যাপী ক্যাশ অন ডেলিভারি (COD) উপলব্ধ");
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
     window.addEventListener("scroll", handleScroll);
+
+    // Load store settings
+    fetch("/api/admin/settings")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.storeSettings) {
+          setStoreSettings(data.storeSettings);
+          if (data.storeSettings.deliveryConfig) {
+            try {
+              const cfg = JSON.parse(data.storeSettings.deliveryConfig);
+              if (cfg.announcementEnabled !== undefined) {
+                setAnnouncementEnabled(cfg.announcementEnabled);
+              }
+              if (cfg.announcementText) {
+                setAnnouncementText(cfg.announcementText);
+              }
+            } catch {
+              // ignore
+            }
+          }
+        }
+      })
+      .catch(() => {});
 
     // Load customer session
     fetch("/api/auth/customer/me")
@@ -54,6 +88,13 @@ export default function Header() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("zarqaan-navigate", {
+            detail: { label: `"${searchQuery.trim()}" সার্চ করা হচ্ছে...` },
+          })
+        );
+      }
       router.push(`/products?q=${encodeURIComponent(searchQuery.trim())}`);
       setMobileMenuOpen(false);
     }
@@ -61,107 +102,143 @@ export default function Header() {
 
   return (
     <header
-      className={`sticky top-0 z-50 transition-all duration-300 border-b ${
+      className={`sticky top-0 z-50 transition-all duration-300 border-b backdrop-blur-2xl ${
         isScrolled
-          ? "bg-[#000000]/95 backdrop-blur-md border-[#292929]"
-          : "bg-[#000000] border-[#181818]"
+          ? "bg-white/95 border-slate-200/90 shadow-[0_10px_35px_rgba(0,112,243,0.06)]"
+          : "bg-white/90 border-slate-200/70 shadow-[0_4px_20px_rgba(0,0,0,0.02)]"
       }`}
     >
       {/* Top Banner Notice */}
-      <div className="bg-[#0A0A0A] border-b border-[#292929] px-4 py-1.5 text-xs text-center text-[#A1A1AA] flex items-center justify-between max-w-7xl mx-auto">
-        <span className="hidden sm:inline">সরাসরি দেশব্যাপী ক্যাশ অন ডেলিভারি (COD) উপলব্ধ</span>
-        <span className="mx-auto sm:mx-0 font-medium text-emerald-400">
-          ZARQAAN — আধুনিক ও মার্জিত ফ্যাশন কালেকশন
-        </span>
-        <Link
-          href="/help"
-          className="hidden sm:flex items-center gap-1.5 text-[#A1A1AA] hover:text-white transition"
-        >
-          <PhoneCall className="w-3.5 h-3.5 text-emerald-500" />
-          <span>হেল্প সেন্টার / WhatsApp</span>
-        </Link>
-      </div>
+      {announcementEnabled && (
+        <div className="bg-slate-50/95 border-b border-slate-200/70 px-4 py-1.5 text-xs text-center text-slate-700 flex items-center justify-between max-w-7xl mx-auto backdrop-blur-md">
+          <span className="hidden sm:inline font-medium text-slate-600">{announcementText}</span>
+          <span className="mx-auto sm:mx-0 font-semibold text-blue-600">
+            {storeSettings?.storeName || "ZARQAAN"} — ৳{storeSettings?.freeShippingThreshold || 3000}+ অর্ডারে ফ্রি ডেলিভারি!
+          </span>
+          <Link
+            href="/help"
+            className="hidden sm:flex items-center gap-1.5 text-slate-600 hover:text-blue-600 transition font-medium"
+          >
+            <PhoneCall className="w-3.5 h-3.5 text-blue-600" />
+            <span>হেল্প সেন্টার / WhatsApp</span>
+          </Link>
+        </div>
+      )}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-20 gap-4">
+        <div className="flex items-center justify-between h-16 sm:h-20 gap-3 sm:gap-4">
           {/* Mobile menu trigger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden text-[#A1A1AA] hover:text-white p-2"
+            className="md:hidden text-slate-700 dark:text-[#A1A1AA] hover:text-black dark:hover:text-white p-2"
             aria-label="Toggle Navigation"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
 
-          {/* Brand Logo */}
-          <Link href="/" className="flex flex-col items-start select-none">
-            <span className="font-serif tracking-[0.25em] text-2xl sm:text-3xl font-extrabold text-white">
-              ZARQAAN
-            </span>
-            <span className="text-[9px] tracking-[0.35em] text-[#A1A1AA] -mt-1 font-sans uppercase">
-              Luxury Apparel
-            </span>
-          </Link>
+          {/* 3D Brand Logo */}
+          <Logo3D
+            logoUrl={storeSettings?.logoUrl}
+            storeName={storeSettings?.storeName || "Zarqaan"}
+            tagline=""
+            size="md"
+            enable3D={true}
+            interactiveTilt={true}
+          />
 
-          {/* Desktop Search Bar */}
+          {/* Desktop Navigation Links matching Mockup Panel 1 */}
+          <nav className="hidden lg:flex items-center gap-2 text-xs sm:text-sm font-medium">
+            <Link
+              href="/"
+              className={`px-3.5 py-1.5 rounded-full transition-all duration-200 ${
+                pathname === "/"
+                  ? "bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-bold border border-blue-200/80 dark:border-blue-500/30 shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white/80 dark:hover:bg-white/5"
+              }`}
+            >
+              Home
+            </Link>
+            <Link
+              href="/products"
+              className={`px-3.5 py-1.5 rounded-full transition-all duration-200 ${
+                pathname === "/products"
+                  ? "bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-bold border border-blue-200/80 dark:border-blue-500/30 shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white/80 dark:hover:bg-white/5"
+              }`}
+            >
+              Shop
+            </Link>
+            <Link
+              href="/groups"
+              className={`px-3.5 py-1.5 rounded-full transition-all duration-200 ${
+                pathname?.startsWith("/groups")
+                  ? "bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-bold border border-blue-200/80 dark:border-blue-500/30 shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white/80 dark:hover:bg-white/5"
+              }`}
+            >
+              Categories
+            </Link>
+            <Link
+              href="/help"
+              className={`px-3.5 py-1.5 rounded-full transition-all duration-200 ${
+                pathname === "/help"
+                  ? "bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-bold border border-blue-200/80 dark:border-blue-500/30 shadow-sm"
+                  : "text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white/80 dark:hover:bg-white/5"
+              }`}
+            >
+              About &amp; Contact
+            </Link>
+          </nav>
+
+          {/* Desktop Search Bar (Centered Pill per Mockup Panel 1) */}
           <form
             onSubmit={handleSearch}
-            className="hidden md:flex flex-1 max-w-md mx-6 relative items-center"
+            className="hidden md:flex flex-1 max-w-sm mx-4 relative items-center"
           >
             <input
               type="text"
-              placeholder="পোশাক, শার্ট, পাঞ্জাবি বা কালার দিয়ে খুঁজুন..."
+              placeholder="Search for products, brands and more..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#111111] border border-[#292929] focus:border-emerald-500/70 rounded-full py-2 pl-4 pr-11 text-sm text-white placeholder-[#71717A] focus:outline-none transition shadow-inner"
+              className="w-full bg-slate-100/90 dark:bg-[#0c121f]/90 border border-slate-200/90 dark:border-white/10 focus:border-blue-500 focus:bg-white dark:focus:bg-[#0c121f] rounded-full py-2.5 pl-4 pr-10 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition shadow-inner backdrop-blur-md"
             />
             <button
               type="submit"
-              className="absolute right-1 p-1.5 text-[#A1A1AA] hover:text-white rounded-full transition"
+              className="absolute right-1.5 p-1.5 text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 rounded-full transition"
             >
               <Search className="w-4 h-4" />
             </button>
           </form>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#A1A1AA]">
-            <Link href="/" className="hover:text-white transition">
-              হোম
-            </Link>
-            <Link href="/groups" className="hover:text-white transition">
-              ক্যাটেগরি / গ্রুপ
-            </Link>
-            <Link href="/products" className="hover:text-white transition">
-              সকল পণ্য
-            </Link>
-            <Link href="/help" className="hover:text-white transition">
-              সাপোর্ট
-            </Link>
-          </nav>
-
-          {/* Right Action Icons */}
-          <div className="flex items-center gap-2 sm:gap-4">
-            {/* Account Link */}
+          {/* Right Action Icons with 3D tactile press */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
+            {/* User Account / Profile Icon */}
             <Link
-              href={customer ? "/account" : "/login"}
-              className="flex items-center gap-2 text-sm text-[#A1A1AA] hover:text-white p-2 rounded-lg transition"
-              title={customer ? `লগইন আছেন: ${customer.fullName || customer.phone}` : "অ্যাকাউন্ট"}
+              href="/account"
+              className="p-2.5 text-slate-800 hover:text-blue-600 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-full transition duration-150 shadow-sm"
+              title={customer ? `লগইন আছেন: ${customer.fullName || customer.phone} (আমার প্রোফাইল ও অর্ডার)` : "আমার অ্যাকাউন্ট / লগইন ও রেজিস্ট্রেশন"}
             >
-              <User className="w-5 h-5 text-emerald-400" />
-              <span className="hidden sm:inline text-xs font-medium">
-                {customer ? (customer.fullName ? customer.fullName.split(" ")[0] : "অ্যাকাউন্ট") : "লগইন"}
-              </span>
+              <User className="w-4 h-4" />
             </Link>
 
-            {/* Cart Link with Live Badge */}
+            {/* Wishlist Heart Icon (পছন্দের পণ্য) - Fixed: Does NOT hijack Account */}
+            <Link
+              href="/products"
+              className="p-2.5 text-slate-800 hover:text-rose-500 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-full transition duration-150 shadow-sm hidden sm:inline-flex"
+              title="পছন্দের পোশাক ও কালেকশন (Wishlist)"
+            >
+              <Heart className="w-4 h-4" />
+            </Link>
+
+            {/* Cart Link with 3D Live Badge Counter */}
             <Link
               href="/cart"
-              className="relative p-2 text-[#A1A1AA] hover:text-white transition rounded-lg"
+              className="relative p-2.5 text-slate-800 hover:text-blue-600 bg-white hover:bg-slate-50 border border-slate-200/90 rounded-full transition duration-150 shadow-sm"
               title="শপিং ব্যাগ / কার্ট"
             >
-              <ShoppingBag className="w-5 h-5" />
+              <ShoppingBag className="w-4 h-4" />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 bg-emerald-600 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-black">
+                <span className="absolute -top-1 -right-1 bg-gradient-to-tr from-blue-600 to-blue-500 text-white text-[10px] font-mono font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-md shadow-blue-500/50 animate-bounce">
                   {cartCount}
                 </span>
               )}
@@ -174,12 +251,12 @@ export default function Header() {
           <form onSubmit={handleSearch} className="relative flex items-center">
             <input
               type="text"
-              placeholder="পোশাক, শার্ট, পাঞ্জাবি খুঁজুন..."
+              placeholder="Search for products, brands and more..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-[#111111] border border-[#292929] rounded-full py-2 pl-4 pr-10 text-xs text-white placeholder-[#71717A] focus:outline-none focus:border-emerald-500"
+              className="w-full bg-slate-100 dark:bg-[#111111] border border-slate-200 dark:border-[#292929] rounded-full py-2 pl-4 pr-10 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-[#71717A] focus:outline-none focus:border-blue-500"
             />
-            <button type="submit" className="absolute right-3 text-[#A1A1AA]">
+            <button type="submit" className="absolute right-3 text-slate-500 dark:text-[#A1A1AA] hover:text-blue-600 dark:hover:text-blue-400">
               <Search className="w-4 h-4" />
             </button>
           </form>
@@ -188,49 +265,44 @@ export default function Header() {
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-[#0A0A0A] border-b border-[#292929] px-4 py-4 space-y-3">
+        <div className="md:hidden modal-3d bg-white dark:bg-[#0A0A0A] border-b border-slate-200 dark:border-[#292929] px-4 py-4 space-y-3 shadow-2xl">
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-white hover:text-emerald-400 py-1"
+            className="block text-sm font-medium text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 py-1"
           >
-            হোম পেজ
-          </Link>
-          <Link
-            href="/groups"
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-white hover:text-emerald-400 py-1"
-          >
-            সকল গ্রুপ ও কালেকশন
+            Home
           </Link>
           <Link
             href="/products"
             onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-white hover:text-emerald-400 py-1"
+            className="block text-sm font-medium text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 py-1"
           >
-            সকল পোশাক
+            Shop (সকল পণ্য)
           </Link>
           <Link
-            href="/cart"
+            href="/groups"
             onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-white hover:text-emerald-400 py-1"
+            className="block text-sm font-medium text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 py-1"
           >
-            শপিং ব্যাগ ({cartCount})
-          </Link>
-          <Link
-            href={customer ? "/account" : "/login"}
-            onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-emerald-400 py-1"
-          >
-            {customer ? "আমার অ্যাকাউন্ট ও অর্ডার" : "কাস্টমার লগইন / সাইন আপ"}
+            Categories (ক্যাটাগরি)
           </Link>
           <Link
             href="/help"
             onClick={() => setMobileMenuOpen(false)}
-            className="block text-sm font-medium text-[#A1A1AA] hover:text-white py-1"
+            className="block text-sm font-medium text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 py-1"
           >
-            হেল্প সেন্টার (WhatsApp)
+            About & Contact
           </Link>
+          <div className="pt-2 border-t border-slate-200 dark:border-[#181818] flex items-center justify-between">
+            <Link
+              href={customer ? "/account" : "/login"}
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-xs text-blue-600 dark:text-blue-400 font-semibold"
+            >
+              {customer ? "মাই প্রোফাইল" : "লগইন / রেজিস্টার"}
+            </Link>
+          </div>
         </div>
       )}
     </header>

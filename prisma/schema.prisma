@@ -1,5 +1,5 @@
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -42,6 +42,9 @@ model StoreSettings {
   returnPolicy          String?  @default("Items can be returned within 7 days of delivery in original unused condition with tags intact. Contact customer support via WhatsApp to initiate a return.")
   privacyPolicy         String?  @default("We respect your privacy and protect your personal information. Your contact details are strictly used for order delivery and customer support.")
   termsAndConditions    String?  @default("By placing an order on ZARQAAN, you agree to our delivery and return policies. All prices are in Bangladeshi Taka (৳ BDT).")
+  homepageConfig        String?
+  logo3DConfig          String?
+  deliveryConfig        String?
   updatedAt             DateTime @updatedAt
 }
 
@@ -79,10 +82,12 @@ model Product {
   sku                String?               @unique
   isAvailable        Boolean               @default(true)
   isFeatured         Boolean               @default(false)
+  isBestseller       Boolean               @default(false)
   brand              String?               @default("ZARQAAN")
   tags               String?
   weight             String?
   displayOrder       Int                   @default(0)
+  slideshowInterval  Int?                  @default(3000)
   groupId            String?
   group              ProductGroup?         @relation(fields: [groupId], references: [id], onDelete: SetNull)
   images             ProductImage[]

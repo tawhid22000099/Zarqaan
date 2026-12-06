@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { formatBDT } from "@/lib/format";
+import { copyToClipboard, getProductShareUrl } from "@/lib/clipboard";
 import {
   Plus,
   Search,
@@ -16,6 +17,10 @@ import {
   RefreshCw,
   Power,
   ChevronRight,
+  Share2,
+  Check,
+  ExternalLink,
+  Sparkles,
 } from "lucide-react";
 
 interface AdminProductItem {
@@ -30,6 +35,7 @@ interface AdminProductItem {
   availableStock: number;
   isAvailable: boolean;
   isFeatured: boolean;
+  isBestseller?: boolean;
   group?: { id: string; name: string } | null;
   images: Array<{ url: string }>;
   colors: string[];
@@ -53,6 +59,44 @@ function ProductsListContent() {
   const [deletingProduct, setDeletingProduct] = useState<AdminProductItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
+  // Restore Default Demo Data state
+  const [restoreModalOpen, setRestoreModalOpen] = useState(false);
+  const [restoringDemo, setRestoringDemo] = useState(false);
+
+  // Product share link state
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const [shareSuccessBanner, setShareSuccessBanner] = useState<string | null>(null);
+
+  const handleRestoreDemoData = async () => {
+    setRestoringDemo(true);
+    try {
+      const res = await fetch("/api/admin/demo-data", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        setShareSuccessBanner(data.message || "সকল ডিফল্ট গ্রুপ ও পণ্য সফলভাবে রিস্টোর করা হয়েছে!");
+        setRestoreModalOpen(false);
+        loadProducts();
+      } else {
+        alert(data.error || "রিস্টোর করতে সমস্যা হয়েছে");
+      }
+    } catch {
+      alert("নেটওয়ার্ক সমস্যা: আবার চেষ্টা করুন");
+    } finally {
+      setRestoringDemo(false);
+    }
+  };
+
+  const handleCopyShareLink = async (p: AdminProductItem) => {
+    const shareUrl = getProductShareUrl(p.slug);
+    const ok = await copyToClipboard(shareUrl);
+    if (ok) {
+      setCopiedSlug(p.slug);
+      setShareSuccessBanner(`"${p.name}" এর সরাসরি লাইভ শেয়ার লিংক কপি করা হয়েছে!`);
+      setTimeout(() => setCopiedSlug(null), 2500);
+      setTimeout(() => setShareSuccessBanner(null), 4000);
+    }
+  };
+
   // Load groups for filter
   useEffect(() => {
     fetch("/api/groups?all=true")
@@ -73,6 +117,10 @@ function ProductsListContent() {
       params.set("availableOnly", "false"); // Admin sees all products
 
       const res = await fetch(`/api/products?${params.toString()}`);
+      if (res.status === 401) {
+        window.location.href = "/admin/login";
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         setProducts(data.products || []);
@@ -108,18 +156,25 @@ function ProductsListContent() {
   };
 
   // Safe delete product (Section 6.2)
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const handleDeleteProduct = async () => {
     if (!deletingProduct) return;
     setDeleteLoading(true);
+    setDeleteError(null);
 
     try {
       const res = await fetch(`/api/products/${deletingProduct.id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setDeletingProduct(null);
-        loadProducts();
+        await loadProducts();
+      } else {
+        setDeleteError(data.error || "পণ্যটি ডিলিট করতে সমস্যা হয়েছে");
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "পণ্যটি ডিলিট করতে সমস্যা হয়েছে";
+      setDeleteError(msg);
     } finally {
       setDeleteLoading(false);
     }
@@ -145,22 +200,49 @@ function ProductsListContent() {
         <div className="flex items-center gap-2.5">
           <Link
             href="/admin/groups"
-            className="px-3.5 py-2.5 bg-[#111111] hover:bg-[#181818] border border-[#292929] text-[#A1A1AA] hover:text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5"
+            className="btn-3d px-3.5 py-2.5 bg-[#111111] hover:bg-[#181818] border border-[#292929] text-[#A1A1AA] hover:text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5"
           >
             <Layers className="w-4 h-4 text-emerald-400" />
             <span>গ্রুপ ব্যবস্থাপনা</span>
           </Link>
 
+          {/* Restore Default Demo Products Button */}
+          <button
+            type="button"
+            onClick={() => setRestoreModalOpen(true)}
+            className="btn-3d px-3.5 py-2.5 bg-blue-950/40 hover:bg-blue-900/50 border border-blue-500/40 text-blue-300 hover:text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5 shadow-md shadow-blue-500/10"
+            title="সকল ডিফল্ট গ্রুপ ও টেস্ট প্রোডাক্ট রিস্টোর করুন"
+          >
+            <Sparkles className="w-4 h-4 text-cyan-400 animate-pulse" />
+            <span>ডিফল্ট প্রোডাক্ট রিস্টোর</span>
+          </button>
+
           {/* Plus (+) icon button per Section 6.2 */}
           <Link
             href="/admin/products/new"
-            className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs rounded-xl transition flex items-center gap-2 shadow-lg"
+            className="btn-3d btn-3d-shine px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs rounded-xl transition flex items-center gap-2 shadow-lg shadow-emerald-500/20"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
             <span>নতুন পণ্য যোগ করুন (+)</span>
           </Link>
         </div>
       </div>
+
+      {/* Share Success Toast Banner */}
+      {shareSuccessBanner && (
+        <div className="p-3 bg-emerald-950/80 border border-emerald-700 text-emerald-300 rounded-xl text-xs flex items-center justify-between shadow-lg animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <Check className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <span className="font-medium">{shareSuccessBanner}</span>
+          </div>
+          <button
+            onClick={() => setShareSuccessBanner(null)}
+            className="text-[#71717A] hover:text-white text-xs px-2"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Filter & Search Bar (Section 6.2) */}
       <div className="bg-[#111111] border border-[#292929] rounded-2xl p-4 space-y-4">
@@ -246,7 +328,7 @@ function ProductsListContent() {
       {loading ? (
         <div className="py-20 text-center text-[#A1A1AA]">লোড হচ্ছে...</div>
       ) : products.length > 0 ? (
-        <div className="bg-[#111111] border border-[#292929] rounded-2xl overflow-hidden shadow-xl">
+        <div className="table-3d-container bg-[#111111] border border-[#292929] rounded-2xl overflow-hidden shadow-xl">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#181818] border-b border-[#292929] text-[#A1A1AA] uppercase tracking-wider font-semibold">
@@ -266,7 +348,7 @@ function ProductsListContent() {
                   const hasOffer = p.offerPrice !== null && p.offerPrice !== undefined && p.offerPrice < p.regularPrice;
 
                   return (
-                    <tr key={p.id} className="hover:bg-[#181818]/60 transition">
+                    <tr key={p.id} className="table-3d-row hover:bg-[#181818]/80 transition">
                       {/* Product Thumbnail & Details */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
@@ -278,7 +360,15 @@ function ProductsListContent() {
                           />
                           <div className="space-y-0.5 max-w-[200px]">
                             <p className="font-bold text-white line-clamp-1">{p.name}</p>
-                            <p className="text-[11px] text-[#71717A] font-mono">SKU: {p.sku || "N/A"}</p>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="text-[11px] text-[#71717A] font-mono">SKU: {p.sku || "N/A"}</span>
+                              {p.isFeatured && (
+                                <span className="badge-3d px-1.5 py-0.5 text-[9px] rounded bg-amber-950/80 text-amber-300 border border-amber-800 font-bold">Featured</span>
+                              )}
+                              {p.isBestseller && (
+                                <span className="badge-3d px-1.5 py-0.5 text-[9px] rounded bg-cyan-950/80 text-cyan-300 border border-cyan-800 font-bold">Bestseller</span>
+                              )}
+                            </div>
                             <div className="flex flex-wrap gap-1 text-[10px] text-[#A1A1AA]">
                               {p.sizes.slice(0, 3).join(", ")}
                             </div>
@@ -336,7 +426,7 @@ function ProductsListContent() {
                       <td className="py-3.5 px-4">
                         <button
                           onClick={() => handleToggleAvailability(p.id, p.isAvailable)}
-                          className={`px-3 py-1.5 rounded-full text-[11px] font-bold transition flex items-center gap-1.5 ${
+                          className={`btn-3d px-3 py-1.5 rounded-full text-[11px] font-bold transition flex items-center gap-1.5 ${
                             p.isAvailable
                               ? "bg-emerald-950/80 text-emerald-300 border border-emerald-700"
                               : "bg-[#181818] text-[#71717A] border border-[#292929]"
@@ -350,9 +440,38 @@ function ProductsListContent() {
                       {/* Action buttons */}
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {/* Quick Share Link Copy */}
+                          <button
+                            type="button"
+                            onClick={() => handleCopyShareLink(p)}
+                            className={`btn-3d p-2 rounded-lg transition border ${
+                              copiedSlug === p.slug
+                                ? "bg-emerald-950/80 border-emerald-700 text-emerald-300"
+                                : "text-[#A1A1AA] hover:text-emerald-400 bg-[#181818] hover:bg-[#222222] border-[#292929]"
+                            }`}
+                            title="পণ্যের লাইভ শেয়ার লিংক কপি করুন"
+                          >
+                            {copiedSlug === p.slug ? (
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                            ) : (
+                              <Share2 className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+
+                          {/* Live Product Preview */}
+                          <Link
+                            href={`/products/${p.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-3d p-2 text-[#A1A1AA] hover:text-white bg-[#181818] hover:bg-[#222222] border border-[#292929] rounded-lg transition"
+                            title="লাইভ প্রোডাক্ট পেজ খুলুন"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </Link>
+
                           <Link
                             href={`/admin/products/${p.id}/edit`}
-                            className="p-2 text-[#A1A1AA] hover:text-white bg-[#181818] hover:bg-[#222222] border border-[#292929] rounded-lg transition"
+                            className="btn-3d p-2 text-[#A1A1AA] hover:text-white bg-[#181818] hover:bg-[#222222] border border-[#292929] rounded-lg transition"
                             title="সম্পাদনা করুন"
                           >
                             <Edit className="w-3.5 h-3.5" />
@@ -360,7 +479,7 @@ function ProductsListContent() {
 
                           <button
                             onClick={() => setDeletingProduct(p)}
-                            className="p-2 text-[#71717A] hover:text-red-400 bg-[#181818] hover:bg-red-950/30 border border-[#292929] rounded-lg transition"
+                            className="btn-3d p-2 text-[#71717A] hover:text-red-400 bg-[#181818] hover:bg-red-950/30 border border-[#292929] rounded-lg transition"
                             title="মুছে ফেলুন"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -391,10 +510,45 @@ function ProductsListContent() {
         </div>
       )}
 
+      {/* Restore Demo Data Confirmation Modal */}
+      {restoreModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#111111] border border-[#292929] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center gap-3 text-cyan-400">
+              <Sparkles className="w-6 h-6 flex-shrink-0 animate-pulse" />
+              <h3 className="font-serif font-bold text-base text-white">
+                ডিফল্ট ডেমো পণ্যসমূহ রিস্টোর নিশ্চিত করুন
+              </h3>
+            </div>
+            <p className="text-xs text-[#A1A1AA] leading-relaxed">
+              আপনি কি সকল ডিফল্ট পোশাক গ্রুপ (পাঞ্জাবি, ফর্মাল শার্ট, ক্যাজুয়াল লিনেন, টি-শার্ট, হুডি, ক্যাপস) এবং টেস্টিং প্রোডাক্টসমূহ ডাটাবেসে রিস্টোর করতে চান? আপনি পণ্য ডিলিট করলেও যেকোনো সময় এই বাটনে চাপ দিলে সকল টেস্ট প্রোডাক্ট ও ছবি আবার ফিরে আসবে।
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setRestoreModalOpen(false)}
+                className="px-4 py-2.5 rounded-xl text-xs text-[#A1A1AA] hover:text-white bg-[#181818] hover:bg-[#222222] border border-[#292929] transition"
+              >
+                বাতিল
+              </button>
+              <button
+                type="button"
+                onClick={handleRestoreDemoData}
+                disabled={restoringDemo}
+                className="btn-3d px-5 py-2.5 rounded-xl text-xs font-bold text-black bg-cyan-400 hover:bg-cyan-300 transition shadow-lg shadow-cyan-400/20 disabled:opacity-50 flex items-center gap-1.5"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>{restoringDemo ? "রিস্টোর হচ্ছে..." : "হ্যাঁ, রিস্টোর করুন"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* DELETE CONFIRMATION MODAL (Section 6.2) */}
       {deletingProduct && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#111111] border border-[#292929] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+          <div className="modal-3d bg-[#111111] border border-[#292929] rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center gap-3 text-red-400">
               <AlertTriangle className="w-6 h-6 flex-shrink-0" />
               <h3 className="text-base font-bold text-white">
@@ -403,23 +557,32 @@ function ProductsListContent() {
             </div>
 
             <p className="text-xs text-[#A1A1AA] leading-relaxed">
-              Section 6.2 এর নিয়ম অনুযায়ী, কোনো পণ্য অতীতে কোনো অর্ডারের অংশ হয়ে থাকলে পুরোনো অর্ডার ইতিহাস ও লাভ অক্ষত রাখতে পণ্যটি সরাসরি ডিলিট করার পরিবর্তে ওয়েবসাইট থেকে সম্পূর্ণ নিরাপদভাবে Deactivate (স্টক আউট ও অপ্রকাশিত) করা হবে।
+              আপনি কি নিশ্চিত যে এই পণ্যটি এবং এর সকল স্টক স্থায়ীভাবে ডিলিট করতে চান? ডিলিট করার পর পণ্যটি তালিকা থেকে সম্পূর্ণ মুছে যাবে। (অতীতের কোনো অর্ডারের হিসাব থাকলে তার স্ন্যাপশট অক্ষত থাকবে)।
             </p>
+
+            {deleteError && (
+              <div className="p-3 bg-red-950/40 border border-red-800 text-red-300 rounded-xl text-xs">
+                {deleteError}
+              </div>
+            )}
 
             <div className="flex items-center gap-3 pt-2">
               <button
-                onClick={() => setDeletingProduct(null)}
+                onClick={() => {
+                  setDeletingProduct(null);
+                  setDeleteError(null);
+                }}
                 disabled={deleteLoading}
-                className="flex-1 py-2.5 bg-[#181818] hover:bg-[#222222] border border-[#292929] text-xs font-medium text-white rounded-xl"
+                className="btn-3d flex-1 py-2.5 bg-[#181818] hover:bg-[#222222] border border-[#292929] text-xs font-medium text-white rounded-xl"
               >
                 বাতিল
               </button>
               <button
                 onClick={handleDeleteProduct}
                 disabled={deleteLoading}
-                className="flex-1 py-2.5 bg-red-600 hover:bg-red-500 text-xs font-bold text-white rounded-xl transition disabled:opacity-50"
+                className="btn-3d flex-1 py-2.5 bg-red-600 hover:bg-red-500 text-xs font-bold text-white rounded-xl transition disabled:opacity-50"
               >
-                {deleteLoading ? "প্রক্রিয়াকরণ হচ্ছে..." : "হ্যাঁ, ডিলিট / ডিঅ্যাক্টিভেট করুন"}
+                {deleteLoading ? "ডিলিট করা হচ্ছে..." : "হ্যাঁ, সম্পূর্ণ ডিলিট করুন"}
               </button>
             </div>
           </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Layers, Package, Users, Settings, LogOut, Menu, X, ExternalLink } from "lucide-react";
+import { BarChart3, Layers, Package, Users, Settings, LogOut, Menu, X, ExternalLink, MessageSquare, Trophy } from "lucide-react";
 import { useState } from "react";
 
 export default function AdminSidebar() {
@@ -19,62 +19,74 @@ export default function AdminSidebar() {
     { label: "Activities", href: "/admin/activities", icon: BarChart3, match: "/admin/activities" },
     { label: "Group & Product", href: "/admin/products", icon: Layers, match: "/admin/products", subHref: "/admin/groups" },
     { label: "My Orders", href: "/admin/orders", icon: Package, match: "/admin/orders" },
+    { label: "Reviews & Ratings", href: "/admin/reviews", icon: MessageSquare, match: "/admin/reviews" },
+    { label: "Best Selling & Reviews", href: "/admin/best-selling-reviews", icon: Trophy, match: "/admin/best-selling-reviews" },
     { label: "My Users", href: "/admin/users", icon: Users, match: "/admin/users" },
     { label: "Settings", href: "/admin/settings", icon: Settings, match: "/admin/settings" },
   ];
 
   const handleLogout = async () => {
     await fetch("/api/auth/admin/logout", { method: "POST" });
-    router.push("/admin/login");
+    window.location.href = "/admin/login";
   };
 
   return (
     <>
       {/* Mobile Top Header for Admin */}
-      <div className="md:hidden sticky top-0 z-40 bg-[#0A0A0A] border-b border-[#292929] px-4 py-3 flex items-center justify-between">
+      <div className="md:hidden sticky top-0 z-40 bg-white/85 dark:bg-[#0a0e17]/85 backdrop-blur-2xl border-b border-slate-200/90 dark:border-white/10 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="p-1.5 rounded-lg bg-[#181818] border border-[#292929] text-white"
+            className="p-1.5 rounded-xl glass-panel border border-slate-200/90 dark:border-white/10 text-slate-800 dark:text-white"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
-          <span className="font-serif tracking-[0.2em] font-extrabold text-white text-base">
-            ZARQAAN ADMIN
+          <div className="bg-slate-900 dark:bg-black border border-slate-200 dark:border-white/10 rounded-lg p-1 flex items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/images/logo.jpg" alt="ZARQAAN" className="h-6 w-auto object-contain rounded" />
+          </div>
+          <span className="font-serif tracking-[0.15em] font-extrabold text-slate-900 dark:text-white text-sm">
+            ADMIN
           </span>
         </div>
-        <Link
-          href="/"
-          target="_blank"
-          className="text-xs text-[#A1A1AA] hover:text-white flex items-center gap-1 bg-[#181818] px-2.5 py-1 rounded-lg border border-[#292929]"
-        >
-          <span>স্টোর ভিজিট</span>
-          <ExternalLink className="w-3 h-3" />
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/"
+            target="_blank"
+            className="text-xs text-slate-700 hover:text-blue-600 flex items-center gap-1 glass-panel px-3 py-1.5 rounded-xl border border-slate-200/90 font-medium"
+          >
+            <span>স্টোর</span>
+            <ExternalLink className="w-3 h-3 text-blue-600" />
+          </Link>
+        </div>
       </div>
 
       {/* Desktop Sidebar */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-[#0A0A0A] border-r border-[#292929] flex flex-col justify-between transition-transform duration-300 md:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-white/85 dark:bg-[#0a0e17]/85 backdrop-blur-2xl border-r border-slate-200/90 dark:border-white/10 flex flex-col justify-between transition-transform duration-300 md:translate-x-0 shadow-lg ${
           mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
         <div>
           {/* Logo & Brand Header */}
-          <div className="p-6 border-b border-[#181818] flex items-center justify-between">
-            <div>
+          <div className="p-5 border-b border-slate-200/80 dark:border-white/10 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="bg-slate-900 dark:bg-black border border-slate-200 dark:border-white/10 rounded-xl p-1.5 flex items-center justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/images/logo.jpg" alt="ZARQAAN" className="h-8 w-auto object-contain rounded" />
+              </div>
               <Link href="/admin/activities" className="block select-none">
-                <span className="font-serif tracking-[0.25em] text-xl font-extrabold text-white block">
+                <span className="font-serif tracking-[0.2em] text-base font-extrabold text-slate-900 dark:text-white block">
                   ZARQAAN
                 </span>
-                <span className="text-[9px] tracking-[0.3em] text-emerald-400 font-sans uppercase font-bold">
+                <span className="text-[9px] tracking-[0.25em] text-blue-600 dark:text-blue-400 font-sans uppercase font-bold">
                   Admin Panel
                 </span>
               </Link>
             </div>
             <button
               onClick={() => setMobileOpen(false)}
-              className="md:hidden text-[#A1A1AA] hover:text-white"
+              className="md:hidden text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               <X className="w-5 h-5" />
             </button>
@@ -94,10 +106,10 @@ export default function AdminSidebar() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
+                  className={`btn-3d flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
                     isActive
-                      ? "bg-white text-black shadow-md font-bold"
-                      : "text-[#A1A1AA] hover:text-white hover:bg-[#181818]"
+                      ? "btn-glass-primary btn-3d-shine text-white font-bold shadow-md shadow-blue-600/30"
+                      : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-white/5"
                   }`}
                 >
                   <Icon className="w-4 h-4 flex-shrink-0" />
@@ -109,19 +121,19 @@ export default function AdminSidebar() {
         </div>
 
         {/* Bottom User Profile & Actions */}
-        <div className="p-4 border-t border-[#181818] space-y-2">
+        <div className="p-4 border-t border-slate-200/80 space-y-2">
           <Link
             href="/"
             target="_blank"
-            className="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs text-[#A1A1AA] hover:text-white bg-[#111111] border border-[#292929] hover:border-[#3f3f46] transition"
+            className="btn-3d w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-800 hover:text-blue-600 glass-panel border border-slate-200/90 transition shadow-sm"
           >
             <span>ওয়েবসাইটে যান</span>
-            <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+            <ExternalLink className="w-3.5 h-3.5 text-blue-600" />
           </Link>
 
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs text-red-400 hover:text-red-300 hover:bg-red-950/30 transition"
+            className="btn-3d w-full flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition"
           >
             <LogOut className="w-4 h-4" />
             <span>লগআউট করুন</span>

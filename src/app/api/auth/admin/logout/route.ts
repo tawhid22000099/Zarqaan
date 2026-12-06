@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
-import { COOKIE_ADMIN } from "@/lib/auth";
+import { NextRequest, NextResponse } from "next/server";
+import { COOKIE_ADMIN, isHttpsRequest } from "@/lib/auth";
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   const response = NextResponse.json({ success: true, message: "Logged out" });
   response.cookies.set(COOKIE_ADMIN, "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isHttpsRequest(req),
     sameSite: "lax",
     maxAge: 0,
     path: "/",

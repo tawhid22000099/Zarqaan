@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { getAdminSession, getSettingsSession } from "@/lib/auth";
+import { cleanupUnusedMediaUrls, extractUrlsFromStoreSettings } from "@/lib/mediaCleanup";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET(req: NextRequest) {
   try {
@@ -20,10 +25,18 @@ export async function GET(req: NextRequest) {
       },
     });
 
+    const settingsSession = admin ? await getSettingsSession(req) : null;
+    const settingsUnlocked = Boolean(
+      admin &&
+        (settingsSession ||
+          (settingsCredential && settingsCredential.requireSettingsPrompt === false))
+    );
+
     return NextResponse.json({
       storeSettings,
       helpSettings,
       securitySettings: admin ? settingsCredential : null,
+      settingsUnlocked,
     });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Error loading settings";
@@ -57,7 +70,16 @@ export async function PUT(req: NextRequest) {
       whatsappNumber,
       displayName,
       supportInstructions,
+      homepageConfig,
+      logo3DConfig,
+      deliveryConfig,
     } = body;
+
+    const previousStore = await prisma.storeSettings.findUnique({
+      where: { id: "default" },
+      select: { logoUrl: true, homepageConfig: true, logo3DConfig: true, deliveryConfig: true },
+    });
+    const oldSettingsUrls = extractUrlsFromStoreSettings(previousStore);
 
     // Update Store Settings
     const updatedStore = await prisma.storeSettings.upsert({
@@ -77,11 +99,17 @@ export async function PUT(req: NextRequest) {
         returnPolicy: returnPolicy !== undefined ? returnPolicy : undefined,
         privacyPolicy: privacyPolicy !== undefined ? privacyPolicy : undefined,
         termsAndConditions: termsAndConditions !== undefined ? termsAndConditions : undefined,
+        homepageConfig: homepageConfig !== undefined ? (typeof homepageConfig === "object" ? JSON.stringify(homepageConfig) : String(homepageConfig)) : undefined,
+        logo3DConfig: logo3DConfig !== undefined ? (typeof logo3DConfig === "object" ? JSON.stringify(logo3DConfig) : String(logo3DConfig)) : undefined,
+        deliveryConfig: deliveryConfig !== undefined ? (typeof deliveryConfig === "object" ? JSON.stringify(deliveryConfig) : String(deliveryConfig)) : undefined,
       },
       create: {
         id: "default",
         storeName: storeName || "ZARQAAN",
         contactPhone: contactPhone || "8801700000000",
+        homepageConfig: homepageConfig !== undefined ? (typeof homepageConfig === "object" ? JSON.stringify(homepageConfig) : String(homepageConfig)) : null,
+        logo3DConfig: logo3DConfig !== undefined ? (typeof logo3DConfig === "object" ? JSON.stringify(logo3DConfig) : String(logo3DConfig)) : null,
+        deliveryConfig: deliveryConfig !== undefined ? (typeof deliveryConfig === "object" ? JSON.stringify(deliveryConfig) : String(deliveryConfig)) : null,
       },
     });
 
@@ -110,6 +138,24 @@ export async function PUT(req: NextRequest) {
         performedBy: admin.username,
       },
     });
+
+    const newSettingsUrls = new Set(extractUrlsFromStoreSettings(updatedStore));
+    const removedSettingsUrls = oldSettingsUrls.filter((u) => !newSettingsUrls.has(u));
+    if (removedSettingsUrls.length > 0) {
+      await cleanupUnusedMediaUrls(removedSettingsUrls);
+    }
+
+    // Revalidate frontend pages immediately so changes reflect everywhere
+    try {
+      revalidatePath("/", "layout");
+      revalidatePath("/");
+      revalidatePath("/cart");
+      revalidatePath("/checkout");
+      revalidatePath("/shipping-policy");
+      revalidatePath("/products");
+    } catch {
+      // ignore
+    }
 
     return NextResponse.json({
       success: true,

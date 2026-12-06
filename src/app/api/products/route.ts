@@ -4,6 +4,9 @@ import { getAdminSession } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 import { Prisma } from "@prisma/client";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET(req: NextRequest) {
   try {
     const admin = await getAdminSession(req);
@@ -16,6 +19,7 @@ export async function GET(req: NextRequest) {
     const stockStatus = searchParams.get("stock"); // 'in_stock', 'low_stock', 'out_of_stock'
     const sort = searchParams.get("sort") || "newest"; // 'newest', 'price_asc', 'price_desc', 'name', 'featured'
     const featuredOnly = searchParams.get("featured") === "true";
+    const bestsellerOnly = searchParams.get("bestseller") === "true";
     const availableOnly = searchParams.get("availableOnly") !== "false" && !admin;
 
     // Building where query
@@ -27,6 +31,10 @@ export async function GET(req: NextRequest) {
 
     if (featuredOnly) {
       where.isFeatured = true;
+    }
+
+    if (bestsellerOnly) {
+      where.isBestseller = true;
     }
 
     // Group filtering
@@ -58,23 +66,23 @@ export async function GET(req: NextRequest) {
       where.availableStock = { gt: 0, lte: 5 };
     }
 
-    // Text Search
+    // Text Search (case-insensitive for PostgreSQL & Neon)
     if (query.trim()) {
       const q = query.trim();
       where.OR = [
-        { name: { contains: q } },
-        { description: { contains: q } },
-        { fabric: { contains: q } },
-        { sku: { contains: q } },
-        { brand: { contains: q } },
-        { tags: { contains: q } },
+        { name: { contains: q, mode: "insensitive" } },
+        { description: { contains: q, mode: "insensitive" } },
+        { fabric: { contains: q, mode: "insensitive" } },
+        { sku: { contains: q, mode: "insensitive" } },
+        { brand: { contains: q, mode: "insensitive" } },
+        { tags: { contains: q, mode: "insensitive" } },
         {
           variants: {
             some: {
               OR: [
-                { color: { contains: q } },
-                { size: { contains: q } },
-                { sku: { contains: q } },
+                { color: { contains: q, mode: "insensitive" } },
+                { size: { contains: q, mode: "insensitive" } },
+                { sku: { contains: q, mode: "insensitive" } },
               ],
             },
           },
@@ -175,6 +183,8 @@ export async function POST(req: NextRequest) {
       sku,
       isAvailable,
       isFeatured,
+      isBestseller,
+      slideshowInterval,
       brand,
       tags,
       weight,
@@ -245,6 +255,8 @@ export async function POST(req: NextRequest) {
           sku: productSku,
           isAvailable: isAvailable !== undefined ? Boolean(isAvailable) : true,
           isFeatured: isFeatured !== undefined ? Boolean(isFeatured) : false,
+          isBestseller: isBestseller !== undefined ? Boolean(isBestseller) : false,
+          slideshowInterval: slideshowInterval !== undefined && slideshowInterval !== null ? parseInt(String(slideshowInterval), 10) : 3000,
           brand: brand ? brand.trim() : "ZARQAAN",
           tags: tags ? tags.trim() : null,
           weight: weight ? weight.trim() : null,

@@ -42,7 +42,7 @@ export default function BottomNav() {
   ];
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0A0A0A]/95 backdrop-blur-lg border-t border-[#292929] px-4 py-2">
+    <nav className="md:hidden fixed bottom-3 left-4 right-4 z-40 glass-panel border border-slate-200/90 rounded-full px-3 py-2 shadow-[0_16px_40px_rgba(0,0,0,0.08)] bg-white/95 backdrop-blur-xl transition-all duration-300">
       <div className="flex items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -50,19 +50,28 @@ export default function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center py-1 px-3 relative transition ${
-                item.active ? "text-emerald-400 font-semibold" : "text-[#A1A1AA] hover:text-white"
+              className={`flex flex-col items-center justify-center py-1 px-3 relative transition-colors duration-150 ${
+                item.active
+                  ? "text-blue-600 font-extrabold"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <div className="relative">
-                <Icon className="w-5 h-5" />
+                <Icon
+                  className={`w-5 h-5 transition-transform duration-200 ${
+                    item.active ? "scale-110 drop-shadow-[0_0_8px_rgba(0,102,255,0.4)]" : ""
+                  }`}
+                />
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2 bg-emerald-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border border-black">
+                  <span className="absolute -top-1.5 -right-2.5 bg-blue-600 text-white text-[9px] font-mono font-bold w-4 h-4 rounded-full flex items-center justify-center border border-white shadow-md">
                     {item.badge}
                   </span>
                 )}
               </div>
-              <span className="text-[10px] mt-1 tracking-tight">{item.label}</span>
+              <span className="text-[10px] mt-1 tracking-tight font-medium">{item.label}</span>
+              {item.active && (
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-600 mt-0.5 shadow-sm" />
+              )}
             </Link>
           );
         })}

@@ -84,6 +84,7 @@ export default async function SingleGroupPage({
                 colors={colors}
                 avgRating={avgRating}
                 reviewCount={p.reviews.length}
+                slideshowInterval={p.slideshowInterval}
                 variants={p.variants.map((v) => ({
                   id: v.id,
                   size: v.size,

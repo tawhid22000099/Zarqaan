@@ -3,6 +3,9 @@ import prisma from "@/lib/prisma";
 import { getAdminSession } from "@/lib/auth";
 import { slugify } from "@/lib/format";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export async function GET(req: NextRequest) {
   try {
     const admin = await getAdminSession(req);
@@ -33,7 +36,77 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized access" }, { status: 401 });
     }
 
-    const { name, description, coverImage, displayOrder, isActive } = await req.json();
+    const body = await req.json();
+
+    // Support seeding default fashion categories as REAL database records
+    if (body.seedDefaults) {
+      const defaultCategories = [
+        {
+          name: "T-Shirts",
+          description: "Wear Your Style - Premium combed cotton t-shirts",
+          coverImage: "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?q=80&w=800&auto=format&fit=crop",
+          displayOrder: 1,
+        },
+        {
+          name: "Hoodies",
+          description: "Stay Warm & Stylish - Heavyweight luxury fleece hoodies",
+          coverImage: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?q=80&w=800&auto=format&fit=crop",
+          displayOrder: 2,
+        },
+        {
+          name: "Caps",
+          description: "Top Off Your Look - Minimalist street caps",
+          coverImage: "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?q=80&w=800&auto=format&fit=crop",
+          displayOrder: 3,
+        },
+        {
+          name: "Backpacks",
+          description: "Carry Your World - Waterproof daily urban backpacks",
+          coverImage: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?q=80&w=800&auto=format&fit=crop",
+          displayOrder: 4,
+        },
+      ];
+
+      const createdGroups = [];
+      for (const item of defaultCategories) {
+        const baseSlug = slugify(item.name);
+        const existing = await prisma.productGroup.findFirst({
+          where: { OR: [{ name: item.name }, { slug: baseSlug }] },
+        });
+
+        if (!existing) {
+          const g = await prisma.productGroup.create({
+            data: {
+              name: item.name,
+              slug: baseSlug,
+              description: item.description,
+              coverImage: item.coverImage,
+              displayOrder: item.displayOrder,
+              isActive: true,
+            },
+          });
+          createdGroups.push(g);
+        }
+      }
+
+      await prisma.auditLog.create({
+        data: {
+          action: "SEED_DEFAULT_GROUPS",
+          targetType: "GROUP",
+          targetId: "MULTIPLE",
+          details: `Admin ${admin.username} seeded ${createdGroups.length} default fashion groups`,
+          performedBy: admin.username,
+        },
+      });
+
+      return NextResponse.json({
+        success: true,
+        message: `${createdGroups.length}টি ডিফল্ট গ্রুপ ডাটাবেজে তৈরি করা হয়েছে!`,
+        createdGroups,
+      });
+    }
+
+    const { name, description, coverImage, displayOrder, isActive } = body;
 
     if (!name || !name.trim()) {
       return NextResponse.json({ error: "Group name is required" }, { status: 400 });

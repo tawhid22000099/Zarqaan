@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Lock, Phone, User, Eye, EyeOff, UserPlus, AlertCircle } from "lucide-react";
 
+import Image from "next/image";
+
 function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get("redirect") || "/account";
+  const redirectUrl = searchParams.get("redirect") || "/";
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -65,14 +67,26 @@ function RegisterContent() {
 
   return (
     <div className="max-w-md mx-auto px-4 py-16 sm:py-20">
-      <div className="bg-[#111111] border border-[#292929] rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl">
-        <div className="text-center space-y-2">
-          <Link href="/" className="inline-block select-none">
-            <span className="font-serif tracking-[0.25em] text-2xl font-extrabold text-white">
+      <div className="card-3d-lift modal-3d bg-[#111111] border border-[#292929] rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl">
+        <div className="text-center space-y-3">
+          <Link href="/" className="inline-block select-none group">
+            <div className="relative w-16 h-16 mx-auto rounded-2xl overflow-hidden border border-[#292929] bg-black shadow-md flex items-center justify-center mb-2 group-hover:border-white/40 transition">
+              <Image
+                src="/images/logo.jpg"
+                alt="ZARQAAN Logo"
+                fill
+                className="object-cover"
+                priority
+              />
+            </div>
+            <span className="font-serif tracking-[0.25em] text-2xl font-extrabold text-white block">
               ZARQAAN
             </span>
+            <p className="text-[10px] tracking-[0.2em] text-[#A1A1AA] uppercase font-sans">
+              Your Vision, Our Commitment
+            </p>
           </Link>
-          <h1 className="text-xl font-bold text-white">নতুন অ্যাকাউন্ট তৈরি করুন</h1>
+          <h1 className="text-xl font-bold text-white pt-1">নতুন অ্যাকাউন্ট তৈরি করুন</h1>
           <p className="text-xs text-[#A1A1AA]">
             নিরাপদ অর্ডার এবং সহজ কেনাকাটার জন্য আপনার তথ্য দিন
           </p>
@@ -167,7 +181,7 @@ function RegisterContent() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-md disabled:opacity-50"
+            className="btn-3d btn-3d-shine w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 disabled:opacity-50"
           >
             <UserPlus className="w-4 h-4" />
             <span>{loading ? "অ্যাকাউন্ট তৈরি হচ্ছে..." : "নিবন্ধন সম্পূর্ণ করুন"}</span>
