@@ -1,10 +1,62 @@
+import type { Metadata } from "next";
 import prisma from "@/lib/prisma";
 import ProductCard from "@/components/customer/ProductCard";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
+import { getSiteUrl } from "@/lib/seo";
 
 export const revalidate = 0;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const siteUrl = getSiteUrl();
+
+  try {
+    const group = await prisma.productGroup.findUnique({
+      where: { slug },
+      select: { name: true, description: true, coverImage: true },
+    });
+
+    if (!group) {
+      return { title: "Collection Not Found" };
+    }
+
+    const desc =
+      group.description?.trim() ||
+      `ZARQAAN-এর প্রিমিয়াম ${group.name} কালেকশন দেখুন এবং অনলাইনে অর্ডার করুন।`;
+    const cover = group.coverImage || "/images/logo.jpg";
+    const imageUrl = cover.startsWith("http")
+      ? cover
+      : `${siteUrl}${cover.startsWith("/") ? "" : "/"}${cover}`;
+
+    return {
+      title: `${group.name} Collection`,
+      description: desc,
+      alternates: {
+        canonical: `${siteUrl}/groups/${slug}`,
+      },
+      openGraph: {
+        title: `${group.name} | ZARQAAN`,
+        description: desc,
+        url: `${siteUrl}/groups/${slug}`,
+        images: [{ url: imageUrl, alt: group.name }],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: `${group.name} | ZARQAAN`,
+        description: desc,
+        images: [imageUrl],
+      },
+    };
+  } catch {
+    return { title: "Collection | ZARQAAN" };
+  }
+}
 
 export default async function SingleGroupPage({
   params,
