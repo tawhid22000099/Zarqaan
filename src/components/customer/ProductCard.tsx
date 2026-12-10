@@ -218,7 +218,7 @@ export default function ProductCard({
         </div>
 
         {/* Product Details Content */}
-        <div className="p-3.5 sm:p-4 space-y-2">
+        <div className="p-2.5 sm:p-4 space-y-1.5 sm:space-y-2">
           {/* Product Name */}
           <Link href={`/products/${slug}`} className="block">
             <h3 className="text-slate-900 dark:text-white font-semibold text-xs sm:text-sm line-clamp-1 hover:text-blue-600 dark:hover:text-blue-400 transition">
@@ -228,12 +228,12 @@ export default function ProductCard({
 
           {/* Price & Rating Row */}
           <div className="flex items-center justify-between pt-0.5">
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-sm sm:text-base font-extrabold text-blue-600 dark:text-blue-400 tracking-tight">
+            <div className="flex items-baseline gap-1 sm:gap-1.5">
+              <span className="text-xs sm:text-base font-extrabold text-blue-600 dark:text-blue-400 tracking-tight">
                 {formatBDT(displayPrice)}
               </span>
               {hasOffer && (
-                <span className="text-[11px] text-slate-400 dark:text-slate-500 line-through font-medium">
+                <span className="text-[10px] sm:text-[11px] text-slate-400 dark:text-slate-500 line-through font-medium">
                   {formatBDT(regularPrice)}
                 </span>
               )}
@@ -241,33 +241,33 @@ export default function ProductCard({
 
             {/* Rating Stars with Score */}
             {reviewCount > 0 ? (
-              <div className="flex items-center gap-1 text-[11px] text-amber-500">
+              <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-amber-500">
                 <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                 <span className="font-bold text-slate-900 dark:text-white">{avgRating}</span>
-                <span className="text-slate-400 dark:text-slate-500 text-[10px]">({reviewCount})</span>
+                <span className="text-slate-400 dark:text-slate-500 text-[9px] sm:text-[10px]">({reviewCount})</span>
               </div>
             ) : (
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">নতুন পণ্য</span>
+              <span className="text-[9px] sm:text-[10px] text-slate-400 dark:text-slate-500 font-medium">নতুন</span>
             )}
           </div>
 
           {/* Rokomari Style Estimated Delivery Box */}
-          <div className="flex items-center gap-1.5 text-[10px] text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/40 px-2 py-1 rounded-lg">
+          <div className="flex items-center gap-1.5 text-[9px] sm:text-[10px] text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/40 px-2 py-1 rounded-lg">
             <Truck className="w-3 h-3 flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span className="line-clamp-1">
-              পৌঁছাবে: <strong>{deliveryInfo.dhakaDate}</strong> এর মধ্যে
+              পৌঁছাবে: <strong>{deliveryInfo.dhakaDate}</strong>
             </span>
           </div>
         </div>
       </div>
 
       {/* Footer Add To Cart & Call/WhatsApp Order Buttons */}
-      <div className="p-3.5 sm:p-4 pt-0 space-y-2">
+      <div className="p-2.5 sm:p-4 pt-0 space-y-1.5 sm:space-y-2">
         <button
           type="button"
           onClick={handleQuickAdd}
           disabled={!inStock || addingToCart}
-          className={`w-full flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold rounded-xl transition duration-200 shadow-md btn-3d btn-3d-shine ${
+          className={`w-full flex items-center justify-center gap-1.5 sm:gap-2 py-2 sm:py-2.5 px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold rounded-xl transition duration-200 shadow-md btn-3d btn-3d-shine ${
             inStock
               ? addedSuccess
                 ? "bg-emerald-600 text-white shadow-emerald-600/40"
@@ -276,9 +276,18 @@ export default function ProductCard({
           }`}
           title={inStock ? "শপিং ব্যাগে যুক্ত করুন" : "বর্তমানে স্টক আউট"}
         >
-          <ShoppingBag className="w-3.5 h-3.5" />
+          <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
           <span>
-            {addedSuccess ? "ব্যাগে যুক্ত হয়েছে ✓" : inStock ? "অর্ডার করুন / Add to Cart" : "স্টক আউট"}
+            {addedSuccess ? (
+              "ব্যাগে যুক্ত ✓"
+            ) : inStock ? (
+              <>
+                <span className="sm:hidden">অর্ডার করুন</span>
+                <span className="hidden sm:inline">অর্ডার করুন / Add to Cart</span>
+              </>
+            ) : (
+              "স্টক আউট"
+            )}
           </span>
         </button>
 
@@ -286,11 +295,11 @@ export default function ProductCard({
         <div className="grid grid-cols-2 gap-1.5">
           <a
             href="tel:8801700000000"
-            className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white rounded-lg text-[10px] font-bold transition"
+            className="flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 border border-slate-200 dark:border-white/10 text-slate-800 dark:text-white rounded-lg text-[10px] font-bold transition"
             title="সরাসরি কল করে অর্ডার দিন"
           >
-            <PhoneCall className="w-3 h-3 text-blue-600 dark:text-blue-400" />
-            <span>কল দিন</span>
+            <PhoneCall className="w-3 h-3 text-blue-600 dark:text-blue-400 shrink-0" />
+            <span>কল</span>
           </a>
 
           <a
@@ -299,10 +308,10 @@ export default function ProductCard({
             )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-1.5 py-1.5 px-2 bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#128C7E] dark:text-[#25D366] rounded-lg text-[10px] font-bold transition"
+            className="flex items-center justify-center gap-1 py-1.5 px-1.5 sm:px-2 bg-[#25D366]/10 hover:bg-[#25D366]/20 border border-[#25D366]/30 text-[#128C7E] dark:text-[#25D366] rounded-lg text-[10px] font-bold transition"
             title="হোয়াটসঅ্যাপে সরাসরি অর্ডার দিন"
           >
-            <MessageCircle className="w-3 h-3" />
+            <MessageCircle className="w-3 h-3 shrink-0" />
             <span>WhatsApp</span>
           </a>
         </div>

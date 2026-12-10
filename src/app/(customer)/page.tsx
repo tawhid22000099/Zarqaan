@@ -217,10 +217,15 @@ export default async function HomePage() {
     });
 
     const ranked = [...allProducts]
-      .map((p) => ({
-        ...p,
-        salesCount: salesMap.get(p.id) || (p.isBestseller ? 18 : 0),
-      }))
+      .map((p) => {
+        const totalRatings = p.reviews.reduce((acc, r) => acc + r.rating, 0);
+        const computedAvg = p.reviews.length > 0 ? Number((totalRatings / p.reviews.length).toFixed(1)) : 0;
+        return {
+          ...p,
+          avgRating: computedAvg,
+          salesCount: salesMap.get(p.id) || (p.isBestseller ? 18 : 0),
+        };
+      })
       .sort((a, b) => {
         if (b.salesCount !== a.salesCount) return b.salesCount - a.salesCount;
         if (a.isBestseller && !b.isBestseller) return -1;
@@ -320,7 +325,7 @@ export default async function HomePage() {
   const bannersConfig = homepageConfig.promotionalBanners || {};
 
   return (
-    <div className="space-y-16 sm:space-y-24 pb-20">
+    <div className="space-y-10 sm:space-y-20 pb-12 sm:pb-20">
       {/* ============================================================== */}
       {/* 1. HERO SECTION WITH 3D SHOWCASE PEDESTAL (MATCHING MOCKUP)    */}
       {/* ============================================================== */}
@@ -329,18 +334,18 @@ export default async function HomePage() {
           {/* Subtle Ambient Radial Lighting */}
           <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-blue-500/15 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-16 lg:py-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-8 items-center">
               {/* Left Column: Headlines & CTA matching Mockup Panel 1 */}
-              <div className="lg:col-span-6 space-y-6 text-center lg:text-left animate-cinematic-stage">
+              <div className="lg:col-span-6 space-y-4 sm:space-y-6 text-center lg:text-left animate-cinematic-stage">
                 {/* Pill Badge */}
-                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-500/30 text-xs font-bold text-blue-700 dark:text-blue-400 shadow-sm backdrop-blur-md">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 sm:px-4 sm:py-1.5 rounded-full bg-blue-50/90 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-500/30 text-[11px] sm:text-xs font-bold text-blue-700 dark:text-blue-400 shadow-sm backdrop-blur-md">
                   <Sparkles className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   <span>{heroConfig.badge || "Premium Men's Fashion"}</span>
                 </div>
 
                 {/* Main Hero Headline with 3D Depth Shading */}
-                <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.12] text-3d-title">
+                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.12] text-3d-title">
                   {heroConfig.headline ? (
                     <span className="text-slate-900 dark:text-white">{heroConfig.headline}</span>
                   ) : (
@@ -352,56 +357,56 @@ export default async function HomePage() {
                 </h1>
 
                 {/* Hero Subtitle */}
-                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed font-sans">
+                <p className="text-xs sm:text-base text-slate-600 dark:text-slate-300 max-w-xl mx-auto lg:mx-0 leading-relaxed font-sans">
                   {heroConfig.subtitle ||
                     "Discover the perfect blend of comfort, style and confidence with our exclusive luxury collection."}
                 </p>
 
                 {/* Dual CTA Buttons (Matching Mockup Panel 1) */}
-                <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3.5">
+                <div className="pt-1 sm:pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3.5">
                   <Link
                     href={heroConfig.ctaLink || "/products"}
-                    className="btn-glass-primary btn-3d-shine inline-flex items-center gap-2 px-8 py-3.5 text-white font-bold text-sm shadow-xl shadow-blue-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
+                    className="btn-glass-primary btn-3d-shine inline-flex items-center gap-2 px-6 py-2.5 sm:px-8 sm:py-3.5 text-white font-bold text-xs sm:text-sm shadow-xl shadow-blue-600/30 transition-all hover:scale-[1.02] active:scale-[0.98]"
                   >
                     <span>{heroConfig.ctaText || "Shop Now"}</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                   <Link
                     href="/products"
-                    className="btn-glass-secondary inline-flex items-center gap-2 px-7 py-3.5 text-slate-800 dark:text-white font-semibold text-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
+                    className="btn-glass-secondary inline-flex items-center gap-2 px-5 py-2.5 sm:px-7 sm:py-3.5 text-slate-800 dark:text-white font-semibold text-xs sm:text-sm transition-all hover:scale-[1.02] active:scale-[0.98]"
                   >
                     <span>Explore Collection</span>
                   </Link>
                 </div>
 
                 {/* 3 Trust Feature Pills Underneath */}
-                <div className="pt-6 border-t border-slate-200/80 dark:border-white/10 grid grid-cols-3 gap-2.5 sm:gap-4 text-center lg:text-left">
-                  <div className="glass-panel flex flex-col sm:flex-row items-center gap-2.5 p-3 rounded-2xl">
-                    <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
-                      <Truck className="w-4 h-4" />
+                <div className="pt-4 sm:pt-6 border-t border-slate-200/80 dark:border-white/10 grid grid-cols-3 gap-2 sm:gap-4 text-center lg:text-left">
+                  <div className="glass-panel flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 p-2 sm:p-3 rounded-xl sm:rounded-2xl">
+                    <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
+                      <Truck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     </div>
                     <div>
-                      <p className="text-slate-900 dark:text-white text-xs font-bold">Fast Delivery</p>
+                      <p className="text-slate-900 dark:text-white text-[11px] sm:text-xs font-bold leading-tight">Fast Delivery</p>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:block">Get order quickly</p>
                     </div>
                   </div>
 
-                  <div className="glass-panel flex flex-col sm:flex-row items-center gap-2.5 p-3 rounded-2xl">
-                    <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
-                      <ShieldCheck className="w-4 h-4" />
+                  <div className="glass-panel flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 p-2 sm:p-3 rounded-xl sm:rounded-2xl">
+                    <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
+                      <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     </div>
                     <div>
-                      <p className="text-slate-900 dark:text-white text-xs font-bold">Secure Payment</p>
+                      <p className="text-slate-900 dark:text-white text-[11px] sm:text-xs font-bold leading-tight">Secure Pay</p>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:block">100% safe &amp; secure</p>
                     </div>
                   </div>
 
-                  <div className="glass-panel flex flex-col sm:flex-row items-center gap-2.5 p-3 rounded-2xl">
-                    <div className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
-                      <Headphones className="w-4 h-4" />
+                  <div className="glass-panel flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 p-2 sm:p-3 rounded-xl sm:rounded-2xl">
+                    <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400">
+                      <Headphones className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     </div>
                     <div>
-                      <p className="text-slate-900 dark:text-white text-xs font-bold">24/7 Support</p>
+                      <p className="text-slate-900 dark:text-white text-[11px] sm:text-xs font-bold leading-tight">24/7 Help</p>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 hidden sm:block">We&apos;re always here</p>
                     </div>
                   </div>
@@ -472,13 +477,13 @@ export default async function HomePage() {
               </Link>
             </div>
 
-            {/* Grid of Real Active Groups */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+            {/* Grid of Real Active Groups (Horizontal swipe on mobile to avoid orphan rows, responsive grid on tablet/desktop) */}
+            <div className="flex overflow-x-auto gap-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:overflow-visible sm:grid sm:grid-cols-4 lg:grid-cols-6 sm:gap-4 no-scrollbar">
               {groups.map((group) => {
                 const displayImage = group.coverImage || "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?q=80&w=800&auto=format&fit=crop";
 
                 return (
-                  <Tilt3D key={group.id} maxTilt={10} scale={1.03} glare={true} className="h-full">
+                  <Tilt3D key={group.id} maxTilt={10} scale={1.03} glare={true} className="w-[136px] shrink-0 sm:w-auto h-full">
                     <Link
                       href={`/groups/${group.slug}`}
                       className="group relative glass-card-3d border border-slate-200/90 dark:border-white/10 hover:border-blue-500/50 rounded-3xl p-3 flex flex-col justify-between h-full transition-all duration-300 shadow-sm hover:shadow-xl hover:shadow-blue-500/10"
@@ -555,14 +560,14 @@ export default async function HomePage() {
       {displayTop5BestSelling.length > 0 && (
         <ScrollReveal3D direction="up" distance={24} duration={550}>
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="border-t border-slate-200/90 dark:border-white/10 pt-12 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="border-t border-slate-200/90 dark:border-white/10 pt-8 sm:pt-12 space-y-5 sm:space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-3">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400 flex items-center gap-1.5 mb-1.5">
                     <Flame className="w-4 h-4 text-orange-500 fill-orange-500" />
                     শীর্ষ বিক্রিত কালেকশন • Best Sellers
                   </span>
-                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  <h2 className="text-base sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                     সর্বাধিক বিক্রিত পণ্য (Top 5 Best Selling)
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -578,25 +583,26 @@ export default async function HomePage() {
                 </Link>
               </div>
 
-              {/* 5-Column Compact Grid: Fits in 1 Clean Line on Desktop! */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
+              {/* Mobile: smooth swipeable row (2+ peeking) avoiding orphan #5 card; Desktop: 5-column 1-row grid */}
+              <div className="flex overflow-x-auto gap-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:overflow-visible sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:gap-4 no-scrollbar">
                 {displayTop5BestSelling.map((p: any, idx: number) => (
-                  <CompactProductCard
-                    key={p.id}
-                    id={p.id}
-                    name={p.name}
-                    slug={p.slug}
-                    regularPrice={p.regularPrice}
-                    offerPrice={p.offerPrice}
-                    images={p.images}
-                    isAvailable={p.isAvailable}
-                    availableStock={p.availableStock}
-                    avgRating={p.avgRating}
-                    reviewCount={p.reviews?.length || p.reviewCount || 0}
-                    groupName={p.group?.name}
-                    rank={idx + 1}
-                    salesCount={p.salesCount}
-                  />
+                  <div key={p.id} className="w-[158px] shrink-0 sm:w-auto">
+                    <CompactProductCard
+                      id={p.id}
+                      name={p.name}
+                      slug={p.slug}
+                      regularPrice={p.regularPrice}
+                      offerPrice={p.offerPrice}
+                      images={p.images}
+                      isAvailable={p.isAvailable}
+                      availableStock={p.availableStock}
+                      avgRating={p.avgRating}
+                      reviewCount={p.reviews?.length || p.reviewCount || 0}
+                      groupName={p.group?.name}
+                      rank={idx + 1}
+                      salesCount={p.salesCount}
+                    />
+                  </div>
                 ))}
               </div>
             </div>
@@ -610,14 +616,14 @@ export default async function HomePage() {
       {displayTop5Rated.length > 0 && (
         <ScrollReveal3D direction="up" distance={24} duration={550}>
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="border-t border-slate-200/90 dark:border-white/10 pt-12 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="border-t border-slate-200/90 dark:border-white/10 pt-8 sm:pt-12 space-y-5 sm:space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5 sm:gap-3">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5 mb-1.5">
                     <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
                     গ্রাহক সন্তুষ্টি ও রিভিউ • Top Customer Rating
                   </span>
-                  <h2 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                  <h2 className="text-base sm:text-2xl lg:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                     সর্বোচ্চ রেটিংপ্রাপ্ত পণ্য (Top 5 Highest Rated)
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -633,25 +639,26 @@ export default async function HomePage() {
                 </Link>
               </div>
 
-              {/* 5-Column Compact Grid: Fits in 1 Clean Line on Desktop! */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
+              {/* Mobile: smooth swipeable row (2+ peeking); Desktop: 5-Column Compact Grid */}
+              <div className="flex overflow-x-auto gap-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:overflow-visible sm:grid sm:grid-cols-3 lg:grid-cols-5 sm:gap-4 no-scrollbar">
                 {displayTop5Rated.map((p: any, idx: number) => (
-                  <CompactProductCard
-                    key={p.id}
-                    id={p.id}
-                    name={p.name}
-                    slug={p.slug}
-                    regularPrice={p.regularPrice}
-                    offerPrice={p.offerPrice}
-                    images={p.images}
-                    isAvailable={p.isAvailable}
-                    availableStock={p.availableStock}
-                    avgRating={p.avgRating || 5.0}
-                    reviewCount={p.reviews?.length || p.reviewCount || 0}
-                    groupName={p.group?.name}
-                    rank={idx + 1}
-                    badgeText={idx === 0 ? "★ টপ রেটেড" : undefined}
-                  />
+                  <div key={p.id} className="w-[158px] shrink-0 sm:w-auto">
+                    <CompactProductCard
+                      id={p.id}
+                      name={p.name}
+                      slug={p.slug}
+                      regularPrice={p.regularPrice}
+                      offerPrice={p.offerPrice}
+                      images={p.images}
+                      isAvailable={p.isAvailable}
+                      availableStock={p.availableStock}
+                      avgRating={p.avgRating || 5.0}
+                      reviewCount={p.reviews?.length || p.reviewCount || 0}
+                      groupName={p.group?.name}
+                      rank={idx + 1}
+                      badgeText={idx === 0 ? "★ টপ রেটেড" : undefined}
+                    />
+                  </div>
                 ))}
               </div>
             </div>
@@ -665,12 +672,34 @@ export default async function HomePage() {
       {sectionsVis.promotionalBanners !== false && (
         <ScrollReveal3D direction="up" distance={24} duration={550}>
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               {/* Banner 1: Men's Fashion New Collection */}
               <Tilt3D maxTilt={6} scale={1.015} glare={true} className="h-full">
-                <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-sky-50 via-blue-50/60 to-white border border-slate-200/90 p-6 sm:p-8 flex flex-col justify-between h-full min-h-[260px] group shadow-md text-slate-900">
-                  {/* Background Model Image with Overlay */}
-                  <div className="absolute inset-y-0 right-0 w-1/2 sm:w-2/5 overflow-hidden">
+                <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-r from-sky-50 via-blue-50/60 to-white border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between h-full sm:min-h-[260px] group shadow-md text-slate-900">
+                  {/* Text block */}
+                  <div className="relative z-10 p-5 sm:p-8 space-y-2.5 sm:space-y-3 sm:max-w-xs order-2 sm:order-1">
+                    <span className="inline-block px-3 py-1 rounded-full bg-blue-100 border border-blue-200 text-[11px] font-bold text-blue-700">
+                      {bannersConfig.banner1?.badge || "New Collection"}
+                    </span>
+                    <h3 className="text-xl sm:text-3xl font-black text-black leading-tight">
+                      {bannersConfig.banner1?.title || "Men's Fashion"}
+                    </h3>
+                    <p className="text-xs text-slate-600 font-medium">
+                      {bannersConfig.banner1?.subtitle || "Upgrade Your Style with exclusive fabrics."}
+                    </p>
+                    <div className="pt-1 sm:pt-2">
+                      <Link
+                        href={bannersConfig.banner1?.ctaLink || "/products"}
+                        className="btn-glass-primary btn-3d-shine inline-flex items-center gap-2 px-5 py-2 sm:px-6 sm:py-2.5 rounded-full text-white font-bold text-xs transition shadow-lg shadow-blue-600/30"
+                      >
+                        <span>{bannersConfig.banner1?.ctaText || "Shop Now"}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+
+                  {/* Image block: clean stacked top banner on mobile, right side on sm+ (zero text overlap!) */}
+                  <div className="relative h-44 sm:h-auto sm:absolute sm:inset-y-0 sm:right-0 w-full sm:w-2/5 overflow-hidden order-1 sm:order-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={
@@ -678,55 +707,21 @@ export default async function HomePage() {
                         "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?q=80&w=800&auto=format&fit=crop"
                       }
                       alt="Men's Fashion"
-                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 opacity-90"
+                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 opacity-95"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-r from-white via-white/40 to-transparent" />
-                  </div>
-
-                  <div className="relative z-10 space-y-3 max-w-xs">
-                    <span className="inline-block px-3 py-1 rounded-full bg-blue-100 border border-blue-200 text-[11px] font-bold text-blue-700">
-                      {bannersConfig.banner1?.badge || "New Collection"}
-                    </span>
-                    <h3 className="text-2xl sm:text-3xl font-black text-black leading-tight">
-                      {bannersConfig.banner1?.title || "Men's Fashion"}
-                    </h3>
-                    <p className="text-xs text-slate-600 font-medium">
-                      {bannersConfig.banner1?.subtitle || "Upgrade Your Style with exclusive fabrics."}
-                    </p>
-                    <div className="pt-2">
-                      <Link
-                        href={bannersConfig.banner1?.ctaLink || "/products"}
-                        className="btn-glass-primary btn-3d-shine inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-white font-bold text-xs transition shadow-lg shadow-blue-600/30"
-                      >
-                        <span>{bannersConfig.banner1?.ctaText || "Shop Now"}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
+                    <div className="hidden sm:block absolute inset-0 bg-gradient-to-r from-white via-white/40 to-transparent" />
                   </div>
                 </div>
               </Tilt3D>
 
               {/* Banner 2: Up to 50% Off Special Offer */}
               <Tilt3D maxTilt={6} scale={1.015} glare={true} className="h-full">
-                <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-blue-50 via-indigo-50/50 to-white border border-slate-200/90 p-6 sm:p-8 flex flex-col justify-between h-full min-h-[260px] group shadow-md text-slate-900">
-                  {/* Product Visual on the Right */}
-                  <div className="absolute inset-y-0 right-0 w-1/2 sm:w-2/5 overflow-hidden flex items-center justify-center p-4">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={
-                        bannersConfig.banner2?.imageUrl ||
-                        "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?q=80&w=800&auto=format&fit=crop"
-                      }
-                      alt="Special Offer"
-                      className="w-4/5 h-4/5 object-contain group-hover:scale-110 transition-transform duration-500 filter drop-shadow-[0_10px_20px_rgba(0,102,255,0.2)]"
-                    />
-                  </div>
-
-                  <div className="relative z-10 space-y-3 max-w-xs">
+                <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-gradient-to-r from-blue-50 via-indigo-50/50 to-white border border-slate-200/90 flex flex-col sm:flex-row sm:items-center justify-between h-full sm:min-h-[260px] group shadow-md text-slate-900">
+                  <div className="relative z-10 p-5 sm:p-8 space-y-2.5 sm:space-y-3 sm:max-w-xs order-2 sm:order-1">
                     <span className="inline-block px-3 py-1 rounded-full bg-blue-100 border border-blue-200 text-[11px] font-bold text-blue-700">
                       {bannersConfig.banner2?.badge || "Special Offer"}
                     </span>
-                    <h3 className="text-2xl sm:text-3xl font-black text-black leading-tight">
+                    <h3 className="text-xl sm:text-3xl font-black text-black leading-tight">
                       {bannersConfig.banner2?.title || "Up to 50% Off"}
                     </h3>
                     <p className="text-xs text-slate-600 font-medium">
@@ -748,15 +743,28 @@ export default async function HomePage() {
                       ))}
                     </div>
 
-                    <div className="pt-2">
+                    <div className="pt-1 sm:pt-2">
                       <Link
                         href={bannersConfig.banner2?.ctaLink || "/products?offer=true"}
-                        className="btn-glass-primary btn-3d-shine inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-white font-bold text-xs transition shadow-lg shadow-blue-600/30"
+                        className="btn-glass-primary btn-3d-shine inline-flex items-center gap-2 px-5 py-2 sm:px-6 sm:py-2.5 rounded-full text-white font-bold text-xs transition shadow-lg shadow-blue-600/30"
                       >
                         <span>{bannersConfig.banner2?.ctaText || "Shop Now"}</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </Link>
                     </div>
+                  </div>
+
+                  {/* Product Visual: clean top showcase on mobile, right side on sm+ (zero overlap!) */}
+                  <div className="relative h-40 sm:h-auto sm:absolute sm:inset-y-0 sm:right-0 w-full sm:w-2/5 overflow-hidden flex items-center justify-center p-4 bg-white/50 sm:bg-transparent order-1 sm:order-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={
+                        bannersConfig.banner2?.imageUrl ||
+                        "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?q=80&w=800&auto=format&fit=crop"
+                      }
+                      alt="Special Offer"
+                      className="w-3/4 h-full sm:w-4/5 sm:h-4/5 object-contain group-hover:scale-110 transition-transform duration-500 filter drop-shadow-[0_10px_20px_rgba(0,102,255,0.2)]"
+                    />
                   </div>
                 </div>
               </Tilt3D>

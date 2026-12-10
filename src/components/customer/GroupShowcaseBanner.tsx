@@ -75,7 +75,7 @@ export default function GroupShowcaseBanner({
   return (
     <Tilt3D maxTilt={4} scale={1.01} glare={true} className="w-full">
       <div
-        className={`relative overflow-hidden rounded-3xl bg-gradient-to-r ${currentTheme.bgGradient} border border-white/10 p-6 sm:p-8 lg:p-10 shadow-xl group transition-all duration-500`}
+        className={`dark-banner-preserve relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r ${currentTheme.bgGradient} border border-white/10 p-4 sm:p-8 lg:p-10 shadow-xl group transition-all duration-500`}
         style={{
           boxShadow: `0 15px 35px -10px ${currentTheme.glowColor}`,
         }}
@@ -86,43 +86,43 @@ export default function GroupShowcaseBanner({
           style={{ backgroundColor: currentTheme.glowColor }}
         />
 
-        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-center">
           {/* Left Column: Group Details & Badges */}
-          <div className="lg:col-span-8 space-y-4">
+          <div className="lg:col-span-8 space-y-3 sm:space-y-4">
             {/* Top Badge Row */}
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border backdrop-blur-md ${currentTheme.badgeBg}`}
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-bold border backdrop-blur-md ${currentTheme.badgeBg}`}
               >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>কালেকশন ক্যাটাগরি #{index + 1}</span>
+                <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                <span>কালেকশন #{index + 1}</span>
               </span>
 
-              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-white/90 border border-white/15 backdrop-blur-md">
-                {productCount} টি আইটেম অন্তর্ভুক্ত
+              <span className="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-white/15 text-white border border-white/20 backdrop-blur-md">
+                {productCount} টি আইটেম
               </span>
             </div>
 
             {/* Group Title */}
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
+            <h2 className="text-xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
               {name}
             </h2>
 
             {/* Description */}
-            <p className="text-xs sm:text-sm text-zinc-300 max-w-2xl leading-relaxed font-sans">
+            <p className="text-xs sm:text-sm text-zinc-200 max-w-2xl leading-relaxed font-sans line-clamp-2 sm:line-clamp-none">
               {description ||
                 "প্রিমিয়াম ফ্যাব্রিক ও আধুনিক ডিজাইনের সমন্বয়ে প্রস্তুতকৃত সেরা কালেকশন। প্রতিটি পোশাকে পাবেন পরিশীলিত আভিজাত্যের ছোঁয়া।"}
             </p>
 
             {/* 3 Quick Features */}
-            <div className="grid grid-cols-3 gap-2 pt-1 text-[11px] text-zinc-300 font-medium max-w-lg">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-0.5 text-[11px] text-zinc-200 font-medium">
               <div className="flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
                 <span>১০০% অথেনটিক</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Truck className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
-                <span>দ্রুত হোম ডেলিভারি</span>
+                <span>দ্রুত ডেলিভারি</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <RefreshCw className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
@@ -131,10 +131,10 @@ export default function GroupShowcaseBanner({
             </div>
 
             {/* CTA Link Button */}
-            <div className="pt-3">
+            <div className="pt-1 sm:pt-3">
               <Link
                 href={`/groups/${slug}`}
-                className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-xs font-bold transition-all duration-300 shadow-lg hover:scale-105 active:scale-95 ${currentTheme.btnClass}`}
+                className={`inline-flex items-center gap-2 px-5 sm:px-6 py-2 sm:py-2.5 rounded-full text-xs font-bold transition-all duration-300 shadow-lg hover:scale-105 active:scale-95 ${currentTheme.btnClass}`}
               >
                 <span>সবগুলো পণ্য এক্সপ্লোর করুন</span>
                 <ArrowRight className="w-4 h-4" />
@@ -144,7 +144,7 @@ export default function GroupShowcaseBanner({
 
           {/* Right Column: Visual Category Image */}
           <div className="lg:col-span-4 flex items-center justify-center lg:justify-end">
-            <div className="relative w-full max-w-[280px] aspect-video sm:aspect-square lg:aspect-[4/3] rounded-2xl overflow-hidden border border-white/20 shadow-2xl">
+            <div className="relative w-full sm:max-w-[280px] aspect-[16/9] sm:aspect-square lg:aspect-[4/3] rounded-xl sm:rounded-2xl overflow-hidden border border-white/20 shadow-2xl">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={displayImage}

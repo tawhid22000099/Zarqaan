@@ -20,24 +20,24 @@ export default async function GroupsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-10">
       <div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#111111] border border-[#292929] text-xs text-emerald-400 mb-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-700 mb-3">
           <Sparkles className="w-3.5 h-3.5" />
           <span>কালেকশন ক্যাটেগরি</span>
         </div>
-        <h1 className="text-2xl sm:text-4xl font-serif font-bold text-white tracking-tight">
+        <h1 className="text-2xl sm:text-4xl font-serif font-bold text-slate-900 tracking-tight">
           ZARQAAN এর সকল গ্রুপ ও কালেকশন
         </h1>
-        <p className="text-xs sm:text-sm text-[#A1A1AA] mt-2 max-w-xl">
+        <p className="text-xs sm:text-sm text-slate-600 mt-2 max-w-xl">
           আপনার পছন্দ অনুযায়ী নির্দিষ্ট ক্যাটেগরি অথবা সকল পোশাক একনজরে দেখুন।
         </p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
         {/* All Products Tile */}
         <Tilt3D maxTilt={8} scale={1.02} glare={true} className="h-full">
           <Link
             href="/products"
-            className="group relative block aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border-2 border-emerald-500/40 hover:border-emerald-500 transition duration-300 bg-[#111111] shadow-lg"
+            className="dark-banner-preserve group relative block aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border-2 border-emerald-500/40 hover:border-emerald-500 transition duration-300 bg-slate-900 shadow-lg"
           >
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent p-6 flex flex-col justify-end">
               <span className="text-xs text-emerald-400 font-semibold uppercase tracking-wider">
@@ -62,7 +62,7 @@ export default async function GroupsPage() {
           <Tilt3D key={g.id} maxTilt={8} scale={1.02} glare={true} className="h-full">
             <Link
               href={`/groups/${g.slug}`}
-              className="group relative block aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border border-[#292929] hover:border-[#3f3f46] transition duration-300 bg-[#111111] shadow-lg"
+              className="dark-banner-preserve group relative block aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border border-slate-700 hover:border-blue-500 transition duration-300 bg-slate-900 shadow-lg"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -94,7 +94,7 @@ export default async function GroupsPage() {
           <Tilt3D maxTilt={8} scale={1.02} glare={true} className="h-full">
             <Link
               href="/products?group=standalone"
-              className="group relative block aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border border-[#292929] hover:border-[#3f3f46] transition duration-300 bg-[#111111] shadow-lg"
+              className="dark-banner-preserve group relative block aspect-[16/10] sm:aspect-[4/3] rounded-2xl overflow-hidden border border-slate-700 hover:border-blue-500 transition duration-300 bg-slate-900 shadow-lg"
             >
               <div className="absolute inset-0 bg-gradient-to-t from-black via-black/70 to-transparent p-6 flex flex-col justify-end">
                 <span className="text-xs text-emerald-400 font-medium">

@@ -172,10 +172,44 @@ html.light .text-zinc-500 {
   color: #475569 !important;
 }
 
-/* CRITICAL: Buttons with Colored / Dark Backgrounds ALWAYS Retain Crisp White Text */
+/* Dark-Surface Cards inside Light Theme (Showcases, Dark Gradient Banners & Image Overlays) */
+html.light .dark-banner-preserve,
+html.light .dark-banner-preserve h1,
+html.light .dark-banner-preserve h2,
+html.light .dark-banner-preserve h3,
+html.light .dark-banner-preserve h4,
+html.light .dark-banner-preserve .text-white {
+  color: #ffffff !important;
+}
+
+html.light .dark-banner-preserve .text-white\/90,
+html.light .dark-banner-preserve .text-white\/95 {
+  color: rgba(255, 255, 255, 0.95) !important;
+}
+
+html.light .dark-banner-preserve .text-zinc-300,
+html.light .dark-banner-preserve .text-zinc-200,
+html.light .dark-banner-preserve .text-zinc-200 span,
+html.light .dark-banner-preserve .text-\[\#A1A1AA\],
+html.light .dark-banner-preserve p {
+  color: #e2e8f0 !important;
+}
+
+html.light .dark-banner-preserve .text-emerald-400 {
+  color: #34d399 !important;
+}
+
+html.light .dark-banner-preserve .text-blue-400 {
+  color: #60a5fa !important;
+}
+
+html.light .dark-banner-preserve .text-amber-400 {
+  color: #fbbf24 !important;
+}
+
+/* CRITICAL: Buttons & Dark Pills ALWAYS Retain Crisp White Text (exclude .badge-3d so light badges keep dark text) */
 .btn-primary,
 .btn-glass-primary,
-.badge-3d,
 .bg-blue-600,
 .bg-blue-500,
 .bg-emerald-600,
@@ -184,13 +218,14 @@ html.light .text-zinc-500 {
 .bg-rose-500,
 .bg-red-600,
 .bg-slate-900,
-.bg-black {
+.bg-slate-800,
+.bg-black,
+[class*="bg-black/"] {
   color: #ffffff !important;
 }
 
 .btn-primary *,
 .btn-glass-primary *,
-.badge-3d *,
 .bg-blue-600 *,
 .bg-blue-500 *,
 .bg-emerald-600 *,
@@ -199,7 +234,9 @@ html.light .text-zinc-500 {
 .bg-rose-500 *,
 .bg-red-600 *,
 .bg-slate-900 *,
-.bg-black * {
+.bg-slate-800 *,
+.bg-black *,
+[class*="bg-black/"] * {
   color: #ffffff !important;
 }
 
@@ -517,10 +554,10 @@ html.light .text-blue-400 {
    ======================================================== */
 
 /* 1. Universal Tactile Buttons - 100% Reliable, Instant Clicks with Zero Hitbox Drift */
+/* NOTE: Do not set unlayered `position: relative` on `button` here or it overrides Tailwind `.absolute` / `.fixed`! */
 button,
 a.btn,
 .btn-3d {
-  position: relative;
   touch-action: manipulation;
   user-select: none;
   -webkit-tap-highlight-color: transparent;

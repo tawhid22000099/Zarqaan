@@ -107,13 +107,13 @@ export default function HeroProduct3D({
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className="relative w-full max-w-xl mx-auto aspect-[16/11] sm:aspect-[16/10] flex items-center justify-center select-none"
+      className="relative w-full max-w-xl mx-auto flex flex-col gap-3 sm:block select-none"
       style={{ perspective: 1200 }}
     >
       {/* 3D Transform Stage Container */}
       <div
         ref={stageRef}
-        className="relative w-full h-full flex items-center justify-center transition-transform duration-200 ease-out"
+        className="relative w-full aspect-[16/10] flex items-center justify-center transition-transform duration-200 ease-out"
         style={{
           transformStyle: "preserve-3d",
           transform: "perspective(1200px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)",
@@ -152,54 +152,6 @@ export default function HeroProduct3D({
           />
         </div>
 
-        {/* Layer 2: Floating Frosted Glassmorphism Badge (Top Right) */}
-        <div
-          className="absolute top-2 right-1 sm:right-4 z-20 p-3 sm:p-4 rounded-2xl transition-all duration-300 max-w-[190px] sm:max-w-[210px] space-y-1.5 shadow-2xl border bg-white/95 backdrop-blur-xl border-slate-200/90 text-slate-900 shadow-blue-500/10"
-        >
-          {/* Badge Label */}
-          <div className="flex items-center gap-1.5">
-            <span
-              className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold"
-            >
-              <Sparkles className="w-2.5 h-2.5" />
-              <span>Trending Now</span>
-            </span>
-          </div>
-
-          {/* Product Title */}
-          <h4
-            className="text-xs sm:text-sm font-bold line-clamp-1 leading-snug text-slate-900"
-            title={displayTitle}
-          >
-            {displayTitle}
-          </h4>
-
-          {/* Price Row */}
-          <div className="flex items-baseline gap-2">
-            <span
-              className="text-xs sm:text-sm font-black font-mono text-blue-600"
-            >
-              ৳ {displayPrice.toLocaleString("en-BD")}
-            </span>
-            {displayRegularPrice > displayPrice && (
-              <span
-                className="text-[10px] line-through font-mono text-slate-400"
-              >
-                ৳ {displayRegularPrice.toLocaleString("en-BD")}
-              </span>
-            )}
-          </div>
-
-          {/* CTA Link */}
-          <Link
-            href={displayLink}
-            className="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-500 px-3 py-1.5 rounded-lg transition-all shadow-md shadow-blue-600/30 hover:scale-[1.02] w-full mt-1"
-          >
-            <span>View Details</span>
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
-
         {/* Floating 3D Feature Pills on Right Side (Matching Mockup Panel 1) */}
         <div className="hidden md:flex absolute -right-4 lg:-right-6 top-1/2 -translate-y-1/2 flex-col gap-2.5 z-20 animate-float-levitate">
           <div className="glass-feature-pill flex items-center gap-2 px-3.5 py-1.5 text-[11px] font-bold text-slate-800 shadow-md">
@@ -214,6 +166,63 @@ export default function HeroProduct3D({
             <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
             <span>Secure Payment</span>
           </div>
+        </div>
+      </div>
+
+      {/* Layer 2: Frosted Glassmorphism Trending Card (Full-width strip below stage on mobile, floating top-right on sm+) */}
+      <div
+        className="relative sm:absolute sm:top-2 sm:right-4 z-20 p-3.5 sm:p-4 rounded-2xl transition-all duration-300 w-full sm:w-auto sm:max-w-[210px] space-y-2 sm:space-y-1.5 shadow-lg sm:shadow-2xl border bg-white/95 backdrop-blur-xl border-slate-200/90 text-slate-900 shadow-blue-500/10"
+      >
+        {/* Mobile Row 1: Badge + Price side-by-side cleanly; Desktop: Badge on top */}
+        <div className="flex items-center justify-between sm:block gap-2">
+          <span
+            className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 whitespace-nowrap"
+          >
+            <Sparkles className="w-2.5 h-2.5 shrink-0" />
+            <span>Trending Now</span>
+          </span>
+
+          {/* Mobile Price (shown inline beside badge) */}
+          <div className="flex sm:hidden items-baseline gap-1.5 whitespace-nowrap">
+            <span className="text-sm font-black font-mono text-blue-600">
+              ৳ {displayPrice.toLocaleString("en-BD")}
+            </span>
+            {displayRegularPrice > displayPrice && (
+              <span className="text-[11px] line-through font-mono text-slate-400">
+                ৳ {displayRegularPrice.toLocaleString("en-BD")}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile Row 2: Title + Compact Button; Desktop: Stacked Title, Price, Full Button */}
+        <div className="flex sm:block items-center justify-between gap-3">
+          <h4
+            className="text-xs sm:text-sm font-bold line-clamp-1 leading-snug text-slate-900 flex-1 min-w-0"
+            title={displayTitle}
+          >
+            {displayTitle}
+          </h4>
+
+          {/* Desktop Price Row */}
+          <div className="hidden sm:flex items-baseline gap-2 mt-1.5">
+            <span className="text-sm font-black font-mono text-blue-600 whitespace-nowrap">
+              ৳ {displayPrice.toLocaleString("en-BD")}
+            </span>
+            {displayRegularPrice > displayPrice && (
+              <span className="text-[10px] line-through font-mono text-slate-400 whitespace-nowrap">
+                ৳ {displayRegularPrice.toLocaleString("en-BD")}
+              </span>
+            )}
+          </div>
+
+          <Link
+            href={displayLink}
+            className="inline-flex items-center justify-center gap-1 text-[11px] font-bold text-white bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 rounded-xl sm:rounded-lg transition-all shadow-md shadow-blue-600/30 hover:scale-[1.02] shrink-0 sm:w-full sm:mt-2 whitespace-nowrap"
+          >
+            <span>View Details</span>
+            <ArrowRight className="w-3 h-3" />
+          </Link>
         </div>
       </div>
     </div>

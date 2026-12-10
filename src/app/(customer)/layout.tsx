@@ -8,7 +8,7 @@ export default function CustomerLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex flex-col bg-white text-slate-900">
+    <div className="min-h-screen flex flex-col bg-white text-slate-900 overflow-x-clip">
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />

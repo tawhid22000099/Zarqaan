@@ -199,7 +199,7 @@ function ProductsContent() {
 
       {/* Product Results */}
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
           {[...Array(8)].map((_, i) => (
             <div
               key={i}
@@ -213,7 +213,7 @@ function ProductsContent() {
             মোট <span className="text-slate-900 font-bold">{products.length}</span> টি পোশাক পাওয়া গেছে
           </p>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-6">
             {products.map((p) => (
               <ProductCard key={p.id} {...p} />
             ))}

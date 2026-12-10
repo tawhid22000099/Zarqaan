@@ -24,53 +24,53 @@ export default function Footer() {
   }, []);
 
   return (
-    <footer className="glass-panel border-t border-slate-200/90 dark:border-white/10 pt-14 pb-24 md:pb-16 text-slate-600 dark:text-slate-400 text-xs transition-colors duration-300 mt-20">
+    <footer className="glass-panel border-t border-slate-200/90 dark:border-white/10 pt-10 sm:pt-14 pb-28 md:pb-16 text-slate-600 dark:text-slate-400 text-xs transition-colors duration-300 mt-12 sm:mt-20">
       {/* 4 Feature Trust Badges per Mockup with 3D Float */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 border-b border-slate-200/80 dark:border-white/10 pb-10">
-          <div className="glass-panel flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm">
-            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-500/20 text-blue-600 dark:text-blue-400 shadow-sm">
-              <Truck className="w-5 h-5" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-6 border-b border-slate-200/80 dark:border-white/10 pb-8 sm:pb-10">
+          <div className="glass-panel flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm min-w-0">
+            <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-500/20 text-blue-600 dark:text-blue-400 shadow-sm shrink-0">
+              <Truck className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <p className="text-slate-900 dark:text-white font-bold text-xs sm:text-sm">Fast Delivery</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Get your order quickly</p>
-            </div>
-          </div>
-          <div className="glass-panel flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm">
-            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-500/20 text-blue-600 dark:text-blue-400 shadow-sm">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-slate-900 dark:text-white font-bold text-xs sm:text-sm">Secure Payment</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">100% safe &amp; secure</p>
+            <div className="min-w-0">
+              <p className="text-slate-900 dark:text-white font-bold text-[11px] sm:text-sm truncate">Fast Delivery</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">Quick dispatch</p>
             </div>
           </div>
-          <div className="glass-panel flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm">
-            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-500/20 text-blue-600 dark:text-blue-400 shadow-sm">
-              <Headphones className="w-5 h-5" />
+          <div className="glass-panel flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm min-w-0">
+            <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-500/20 text-blue-600 dark:text-blue-400 shadow-sm shrink-0">
+              <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <p className="text-slate-900 dark:text-white font-bold text-xs sm:text-sm">24/7 Support</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">We&apos;re always here</p>
+            <div className="min-w-0">
+              <p className="text-slate-900 dark:text-white font-bold text-[11px] sm:text-sm truncate">Secure Payment</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">100% safe &amp; COD</p>
             </div>
           </div>
-          <div className="glass-panel flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm">
-            <div className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-500/20 text-blue-600 dark:text-blue-400 shadow-sm">
-              <MessageSquare className="w-5 h-5" />
+          <div className="glass-panel flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm min-w-0">
+            <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-500/20 text-blue-600 dark:text-blue-400 shadow-sm shrink-0">
+              <Headphones className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
-            <div>
-              <p className="text-slate-900 dark:text-white font-bold text-xs sm:text-sm">WhatsApp Concierge</p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Direct customer support</p>
+            <div className="min-w-0">
+              <p className="text-slate-900 dark:text-white font-bold text-[11px] sm:text-sm truncate">24/7 Support</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">We&apos;re always here</p>
+            </div>
+          </div>
+          <div className="glass-panel flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-2xl border border-slate-200/90 dark:border-white/10 shadow-sm min-w-0">
+            <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-500/20 text-blue-600 dark:text-blue-400 shadow-sm shrink-0">
+              <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-slate-900 dark:text-white font-bold text-[11px] sm:text-sm truncate">WhatsApp Help</p>
+              <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">Direct concierge</p>
             </div>
           </div>
         </div>
       </div>
 
       {/* Main 5-Column Grid Layout matching Mockup */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8 mb-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-5 gap-6 sm:gap-8 mb-10 sm:mb-12">
         {/* Column 1: Brand Info */}
-        <div className="space-y-3 md:col-span-1">
+        <div className="col-span-2 md:col-span-1 space-y-3">
           <Logo3D
             logoUrl={storeSettings?.logoUrl}
             storeName={storeSettings?.storeName || "Zarqaan"}
@@ -126,7 +126,7 @@ export default function Footer() {
         </div>
 
         {/* Column 5: Secure Payment Methods */}
-        <div>
+        <div className="col-span-2 md:col-span-1">
           <h4 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-3">
             Secure Payment Methods
           </h4>

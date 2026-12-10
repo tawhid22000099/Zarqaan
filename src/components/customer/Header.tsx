@@ -110,9 +110,9 @@ export default function Header() {
     >
       {/* Top Banner Notice */}
       {announcementEnabled && (
-        <div className="bg-slate-50/95 border-b border-slate-200/70 px-4 py-1.5 text-xs text-center text-slate-700 flex items-center justify-between max-w-7xl mx-auto backdrop-blur-md">
+        <div className="bg-slate-50/95 border-b border-slate-200/70 px-3 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs text-center text-slate-700 flex items-center justify-between max-w-7xl mx-auto backdrop-blur-md">
           <span className="hidden sm:inline font-medium text-slate-600">{announcementText}</span>
-          <span className="mx-auto sm:mx-0 font-semibold text-blue-600">
+          <span className="mx-auto sm:mx-0 font-semibold text-blue-600 truncate">
             {storeSettings?.storeName || "ZARQAAN"} — ৳{storeSettings?.freeShippingThreshold || 3000}+ অর্ডারে ফ্রি ডেলিভারি!
           </span>
           <Link
@@ -125,15 +125,15 @@ export default function Header() {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 sm:h-20 gap-3 sm:gap-4">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-14 sm:h-20 gap-2 sm:gap-4">
           {/* Mobile menu trigger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden text-slate-700 dark:text-[#A1A1AA] hover:text-black dark:hover:text-white p-2"
+            className="md:hidden text-slate-700 dark:text-[#A1A1AA] hover:text-black dark:hover:text-white p-1.5 -ml-1.5"
             aria-label="Toggle Navigation"
           >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
           {/* 3D Brand Logo */}
@@ -247,16 +247,20 @@ export default function Header() {
         </div>
 
         {/* Mobile Search Bar */}
-        <div className="md:hidden pb-3">
+        <div className="md:hidden pb-2.5">
           <form onSubmit={handleSearch} className="relative flex items-center">
             <input
               type="text"
-              placeholder="Search for products, brands and more..."
+              placeholder="পণ্য বা ব্র্যান্ড খুঁজুন..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-slate-100 dark:bg-[#111111] border border-slate-200 dark:border-[#292929] rounded-full py-2 pl-4 pr-10 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-[#71717A] focus:outline-none focus:border-blue-500"
+              className="w-full bg-slate-100 dark:bg-[#111111] border border-slate-200 dark:border-[#292929] rounded-full py-1.5 pl-4 pr-10 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-[#71717A] focus:outline-none focus:border-blue-500"
             />
-            <button type="submit" className="absolute right-3 text-slate-500 dark:text-[#A1A1AA] hover:text-blue-600 dark:hover:text-blue-400">
+            <button
+              type="submit"
+              aria-label="Search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-500 dark:text-[#A1A1AA] hover:text-blue-600 dark:hover:text-blue-400"
+            >
               <Search className="w-4 h-4" />
             </button>
           </form>

@@ -177,9 +177,9 @@ export default function ProductDetailPage({
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-16 text-center text-[#A1A1AA] space-y-4">
-        <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-sm">পোশাকের বিস্তারিত লোড হচ্ছে...</p>
+      <div className="max-w-7xl mx-auto px-4 py-16 text-center text-slate-500 space-y-4">
+        <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-sm font-medium">পোশাকের বিস্তারিত লোড হচ্ছে...</p>
       </div>
     );
   }
@@ -187,12 +187,12 @@ export default function ProductDetailPage({
   if (error || !product) {
     return (
       <div className="max-w-md mx-auto px-4 py-20 text-center space-y-4">
-        <AlertCircle className="w-12 h-12 text-red-400 mx-auto" />
-        <h2 className="text-lg font-bold text-white">পণ্যটি খুঁজে পাওয়া যায়নি</h2>
-        <p className="text-xs text-[#A1A1AA]">পণ্যটি হয়তো ডিলিট বা নিষ্ক্রিয় করা হয়েছে।</p>
+        <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
+        <h2 className="text-lg font-bold text-slate-900">পণ্যটি খুঁজে পাওয়া যায়নি</h2>
+        <p className="text-xs text-slate-500">পণ্যটি হয়তো ডিলিট বা নিষ্ক্রিয় করা হয়েছে।</p>
         <Link
           href="/products"
-          className="inline-block px-5 py-2 rounded-full bg-white text-black text-xs font-semibold"
+          className="inline-block px-5 py-2.5 rounded-full bg-blue-600 text-white text-xs font-semibold shadow-md"
         >
           অন্যান্য পোশাক ব্রাউজ করুন
         </Link>
@@ -383,9 +383,9 @@ export default function ProductDetailPage({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-12 space-y-10 sm:space-y-16">
       {/* Product Top Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10 lg:gap-14">
         {/* Left: Gallery with configurable auto photo slideshow */}
         <div>
           <ImageGallery
@@ -396,9 +396,9 @@ export default function ProductDetailPage({
         </div>
 
         {/* Right: Info, Variant Selector, Pricing, Buy actions */}
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           {/* Group, SKU Header, and Quick Share */}
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             {product.group ? (
               <Link
                 href={`/groups/${product.group.slug}`}
@@ -409,12 +409,12 @@ export default function ProductDetailPage({
             ) : (
               <span className="uppercase tracking-wider">স্পেশাল কালেকশন</span>
             )}
-            <div className="flex items-center gap-2 sm:gap-3">
-              <span className="font-mono">SKU: {currentSku}</span>
+            <div className="flex items-center gap-2 shrink-0 ml-auto">
+              <span className="font-mono text-[11px] bg-slate-100 px-2 py-0.5 rounded-md text-slate-700">SKU: {currentSku}</span>
               <button
                 type="button"
                 onClick={handleShareProduct}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-panel text-slate-700 dark:text-slate-200 text-xs font-medium transition hover:border-blue-500/40"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-panel text-slate-700 dark:text-slate-200 text-xs font-medium transition hover:border-blue-500/40 shrink-0"
                 title="পণ্যটি শেয়ার করুন"
               >
                 {copiedLink ? (

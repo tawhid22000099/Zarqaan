@@ -86,17 +86,17 @@ export default async function SingleGroupPage({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-xs text-[#A1A1AA]">
-        <Link href="/" className="hover:text-white transition">হোম</Link>
+      <nav className="flex items-center gap-2 text-xs text-slate-500">
+        <Link href="/" className="hover:text-blue-600 transition">হোম</Link>
         <ChevronRight className="w-3.5 h-3.5" />
-        <Link href="/groups" className="hover:text-white transition">গ্রুপ</Link>
+        <Link href="/groups" className="hover:text-blue-600 transition">গ্রুপ</Link>
         <ChevronRight className="w-3.5 h-3.5" />
-        <span className="text-white font-medium">{group.name}</span>
+        <span className="text-slate-900 font-semibold">{group.name}</span>
       </nav>
 
       {/* Group Header Banner */}
-      <div className="relative rounded-2xl overflow-hidden bg-[#111111] border border-[#292929] p-6 sm:p-10">
-        <div className="max-w-2xl space-y-3">
+      <div className="dark-banner-preserve relative rounded-2xl overflow-hidden bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border border-white/10 p-5 sm:p-10 shadow-xl">
+        <div className="max-w-2xl space-y-2.5 sm:space-y-3">
           <span className="text-xs font-semibold text-emerald-400 uppercase tracking-widest">
             {products.length} টি আইটেম পাওয়া গেছে
           </span>
@@ -104,7 +104,7 @@ export default async function SingleGroupPage({
             {group.name}
           </h1>
           {group.description && (
-            <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
+            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
               {group.description}
             </p>
           )}
@@ -113,7 +113,7 @@ export default async function SingleGroupPage({
 
       {/* Products Grid */}
       {products.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-6">
           {products.map((p) => {
             const totalRatings = p.reviews.reduce((acc, r) => acc + r.rating, 0);
             const avgRating = p.reviews.length > 0 ? Number((totalRatings / p.reviews.length).toFixed(1)) : 0;

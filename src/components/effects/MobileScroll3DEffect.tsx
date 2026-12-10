@@ -58,9 +58,9 @@ export default function MobileScroll3DEffect() {
         }}
       />
 
-      {/* Floating 3D Scroll-to-Top Tactile Orb (Mobile & Desktop) */}
+      {/* Floating 3D Scroll-to-Top Tactile Orb (Positioned cleanly above mobile BottomNav) */}
       <div
-        className={`fixed bottom-20 md:bottom-8 right-4 md:right-7 z-40 transition-all duration-400 ${
+        className={`fixed bottom-[94px] md:bottom-8 right-3 md:right-7 z-40 transition-all duration-400 ${
           showScrollTop
             ? "opacity-100 translate-y-0 scale-100 pointer-events-auto"
             : "opacity-0 translate-y-6 scale-75 pointer-events-none"
@@ -70,7 +70,7 @@ export default function MobileScroll3DEffect() {
           onClick={scrollToTop}
           type="button"
           aria-label="Scroll to top"
-          className="relative group p-3 rounded-2xl glass-panel border border-slate-200/90 text-slate-800 hover:text-blue-600 shadow-lg backdrop-blur-xl transition-all duration-200 active:scale-90 active:translate-y-1"
+          className="relative group p-2.5 sm:p-3 rounded-xl sm:rounded-2xl glass-panel border border-slate-200/90 text-slate-800 hover:text-blue-600 shadow-lg backdrop-blur-xl transition-all duration-200 active:scale-90 active:translate-y-1"
           style={{
             transformStyle: "preserve-3d",
           }}

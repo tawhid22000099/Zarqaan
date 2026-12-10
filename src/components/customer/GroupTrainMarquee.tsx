@@ -68,11 +68,11 @@ export default function GroupTrainMarquee({
   return (
     <div className="train-wrapper relative space-y-3 select-none">
       {/* Top Train Status & Control Bar */}
-      <div className="flex items-center justify-between px-1 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs">
         {/* Train Indicator Pill */}
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-500/30 text-blue-700 dark:text-blue-400 font-bold text-[11px] shadow-sm">
-            <TrainTrack className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-500/30 text-blue-700 dark:text-blue-400 font-bold text-[10px] sm:text-[11px] shadow-sm">
+            <TrainTrack className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-blue-600 dark:text-blue-400 animate-pulse" />
             <span>উপরে (➔ বামে) • নিচে (ডানে ➔)</span>
           </span>
 
@@ -146,7 +146,7 @@ export default function GroupTrainMarquee({
             {topLineItems.map((prod, index) => (
               <div
                 key={`top-${prod.id}-${index}`}
-                className="w-[calc(50vw-22px)] max-w-[170px] min-w-[140px] sm:w-[170px] shrink-0 h-[220px] sm:h-[235px] transition-transform duration-300 hover:z-20"
+                className="w-[154px] sm:w-[178px] shrink-0 transition-transform duration-300 hover:z-20"
               >
                 <CompactProductCard
                   id={prod.id}
@@ -179,7 +179,7 @@ export default function GroupTrainMarquee({
             {bottomLineItems.map((prod, index) => (
               <div
                 key={`bottom-${prod.id}-${index}`}
-                className="w-[calc(50vw-22px)] max-w-[170px] min-w-[140px] sm:w-[170px] shrink-0 h-[220px] sm:h-[235px] transition-transform duration-300 hover:z-20"
+                className="w-[154px] sm:w-[178px] shrink-0 transition-transform duration-300 hover:z-20"
               >
                 <CompactProductCard
                   id={prod.id}

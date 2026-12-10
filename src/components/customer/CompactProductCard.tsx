@@ -121,10 +121,10 @@ export default function CompactProductCard({
         </div>
 
         {/* Compact Content */}
-        <div className="p-2.5 flex flex-col justify-between flex-1 gap-1.5">
+        <div className="p-2 sm:p-2.5 flex flex-col justify-between flex-1 gap-1.5">
           {/* Title */}
           <div>
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition" title={name}>
+            <h3 className="text-[11px] sm:text-xs font-bold text-slate-900 dark:text-white line-clamp-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition" title={name}>
               {name}
             </h3>
           </div>
@@ -143,8 +143,8 @@ export default function CompactProductCard({
             </div>
 
             {/* Rating Stars */}
-            <div className="flex items-center justify-between text-[10px] pt-0.5 border-t border-slate-100 dark:border-white/5">
-              {reviewCount > 0 ? (
+            <div className="flex items-center justify-between text-[10px] pt-1 border-t border-slate-100 dark:border-white/5">
+              {reviewCount > 0 && avgRating > 0 ? (
                 <div className="flex items-center gap-1 text-amber-500 font-bold">
                   <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                   <span>{avgRating}</span>
