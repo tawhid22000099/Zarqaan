@@ -93,8 +93,8 @@ function RegisterContent() {
         </div>
 
         {error && (
-          <div className="p-3 bg-red-950/40 border border-red-800 text-red-300 rounded-xl text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2 font-medium">
+            <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-600" />
             <span>{error}</span>
           </div>
         )}
@@ -181,7 +181,7 @@ function RegisterContent() {
           <button
             type="submit"
             disabled={loading}
-            className="btn-3d btn-3d-shine w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+            className="btn-glass-primary btn-3d-shine w-full py-3 text-white font-bold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
           >
             <UserPlus className="w-4 h-4" />
             <span>{loading ? "অ্যাকাউন্ট তৈরি হচ্ছে..." : "নিবন্ধন সম্পূর্ণ করুন"}</span>
